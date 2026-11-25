@@ -5,6 +5,7 @@ from src.models.company import Company, CompanySite, CompanyStatus
 from src.models.application import Application, ApplicationStatus
 from src.models.job_area import JobArea
 from src.config import db
+from src.services.email_events import apply_responsible, eligible_responsibles, responsible_payload
 from sqlalchemy import or_, and_
 from src.regional_context import get_current_site
 from src.regional_access import get_company_access
@@ -303,6 +304,7 @@ def create_job():
         try:
             db.session.flush()
             apply_job_fields(new_job, values)
+            apply_responsible(new_job, data)
             if 'status' in data:
                 set_job_status(new_job, data['status'], company_site=company_site)
             elif requested_active:
@@ -315,7 +317,7 @@ def create_job():
 
         return jsonify({
             'message': 'Vaga criada com sucesso',
-            'job': new_job.to_dict(include_details=True)
+            'job': {**new_job.to_dict(include_details=True), **responsible_payload(new_job)}
         }), 201
 
     except Exception as e:
@@ -356,6 +358,7 @@ def update_job(job_id):
             target_active = desired_active(data, current=job.is_active)
             explicit_status = data.get('status')
             apply_job_fields(job, values)
+            apply_responsible(job, data)
             if explicit_status is not None:
                 set_job_status(job, explicit_status, company_site=company_site)
             elif target_active != job.is_active:
@@ -368,7 +371,7 @@ def update_job(job_id):
 
         return jsonify({
             'message': 'Vaga atualizada com sucesso',
-            'job': job.to_dict(include_details=True)
+            'job': {**job.to_dict(include_details=True), **responsible_payload(job)}
         }), 200
 
     except Exception as e:
@@ -462,6 +465,16 @@ def get_my_company_jobs():
         return jsonify({'error': str(e)}), 500
 
 
+@jobs_bp.route('/responsibles', methods=['GET'])
+@jwt_required()
+def list_job_responsibles():
+    """Membros elegíveis a responsável pelas vagas da empresa autenticada."""
+    company, _, _, error, status_code = get_company_access(permission='view_jobs')
+    if error:
+        return error, status_code
+    return jsonify({'items': eligible_responsibles(company.id)}), 200
+
+
 @jobs_bp.route('/my-jobs/<int:job_id>', methods=['GET'])
 @jwt_required()
 def get_my_company_job(job_id):
@@ -482,7 +495,7 @@ def get_my_company_job(job_id):
         if not job:
             return jsonify({'error': 'Vaga não encontrada'}), 404
 
-        payload = job.to_dict(include_details=True)
+        payload = {**job.to_dict(include_details=True), **responsible_payload(job)}
         payload['site_status'] = company_site.status
         payload['max_active_jobs'] = company_site.max_active_jobs
         return jsonify(payload), 200

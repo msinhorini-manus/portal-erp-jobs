@@ -216,7 +216,7 @@ test('unmount aborts both capabilities and active preview; late promises never e
   await pending
 })
 
-test('App route remains protected and real Admin layout responsiveness is scoped to imports only', async () => {
+test('App route remains protected and imports use the shared responsive Admin shell', async () => {
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
   const sidebar = await readFile(new URL('../src/components/admin/AdminSidebar.jsx', import.meta.url), 'utf8')
   const layout = await readFile(new URL('../src/components/admin/AdminLayout.jsx', import.meta.url), 'utf8')
@@ -224,9 +224,14 @@ test('App route remains protected and real Admin layout responsiveness is scoped
   assert.match(app, /path="\/admin\/importacoes" element=\{<AdminImportsContent/)
   assert.match(sidebar, /setImportAllowed\(canAdminPreview\(capabilities\)\)/)
   assert.match(sidebar, /importAllowed \? \[\{ path: '\/admin\/importacoes'/)
-  assert.match(layout, /importsRoute \? 'min-w-0 flex-1 p-3 sm:p-6 lg:p-8' : 'flex-1 p-8'/)
-  assert.match(layout, /aria-expanded=\{mobileMenuOpen\}/)
-  assert.match(layout, /aria-controls="imports-admin-navigation"/)
+  assert.match(layout, /main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"/)
+  assert.match(layout, /Dialog\.Root open=\{mobileMenuOpen\} onOpenChange=\{setMobileMenuOpen\}/)
+  assert.match(layout, /Dialog\.Trigger asChild/)
+  assert.match(layout, /aria-label=\{t\('adminShell.openMenu'\)\}/)
+  assert.match(layout, /Dialog\.Overlay/)
+  assert.match(layout, /Dialog\.Content/)
+  assert.match(layout, /onNavigate=\{\(\) => setMobileMenuOpen\(false\)\}/)
+  assert.doesNotMatch(layout, /importsRoute/)
   assert.doesNotMatch(source, /dangerouslySetInnerHTML|localStorage\.setItem|\/confirm/)
 })
 const execPid = 'jipreview_' + 'b'.repeat(32)

@@ -2,6 +2,8 @@
 Admin routes for Portal ERP Jobs
 """
 import hashlib
+import re
+from src.services.email_events import apply_responsible, responsible_payload
 import ipaddress
 
 from sqlalchemy import func, or_
@@ -592,6 +594,7 @@ def get_all_companies():
                 'site_status': membership.status,
                 'is_member': membership.is_member,
                 'max_active_jobs': membership.max_active_jobs,
+                'application_contact_email': membership.application_contact_email,
                 'created_at': company.created_at.isoformat() if company.created_at else None,
                 'jobs_count': jobs_count,
                 'active_jobs': active_jobs
@@ -656,6 +659,7 @@ def get_company_details(company_id):
                 'site_status': membership.status,
                 'is_member': membership.is_member,
                 'max_active_jobs': membership.max_active_jobs,
+                'application_contact_email': membership.application_contact_email,
                 'created_at': company.created_at.isoformat() if company.created_at else None,
                 'updated_at': company.updated_at.isoformat() if company.updated_at else None,
                 'global_active': bool(user and user.is_active),
@@ -704,6 +708,16 @@ def update_company(company_id):
 
         if 'phone' in data:
             company.phone = data['phone']
+        if 'application_contact_email' in data:
+            contact = data['application_contact_email'] or ''
+            if not isinstance(contact, str):
+                db.session.rollback()
+                return jsonify({'error': 'E-mail de contato inválido'}), 400
+            from src.services.email_events import valid_mailbox
+            if contact and not valid_mailbox(contact):
+                db.session.rollback()
+                return jsonify({'error': 'E-mail de contato inválido'}), 400
+            membership.application_contact_email = contact or None
 
         # Admin-only fields: membership and job limits
         if 'is_member' in data:
@@ -1216,6 +1230,7 @@ def get_job_details(job_id):
             'is_featured': job.is_featured,
             'status': job.status,
             'company_id': job.company_id,
+            **responsible_payload(job),
             **job.public_identity_dict(),
             'created_at': job.created_at.isoformat() if job.created_at else None,
             'applications': applications_data,
@@ -1803,6 +1818,7 @@ def create_job():
         try:
             db.session.flush()
             apply_job_fields(job, values)
+            apply_responsible(job, data)
             if 'status' in data:
                 set_job_status(job, data['status'], company_site=company_site)
             elif requested_active:
@@ -1815,7 +1831,7 @@ def create_job():
 
         return jsonify({
             'message': 'Vaga criada com sucesso',
-            'job': job.to_dict()
+            'job': {**job.to_dict(), **responsible_payload(job)}
         }), 201
 
     except Exception as e:
@@ -1842,6 +1858,7 @@ def update_job(job_id):
             target_active = desired_active(data, current=job.is_active)
             explicit_status = data.get('status')
             apply_job_fields(job, values)
+            apply_responsible(job, data)
             if explicit_status is not None:
                 set_job_status(job, explicit_status)
             elif target_active != job.is_active:
@@ -1855,7 +1872,7 @@ def update_job(job_id):
 
         return jsonify({
             'message': 'Vaga atualizada com sucesso',
-            'job': job.to_dict(include_details=True)
+            'job': {**job.to_dict(include_details=True), **responsible_payload(job)}
         }), 200
 
     except Exception as e:

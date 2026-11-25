@@ -2,6 +2,7 @@ import { appFetch } from '@/lib/regional-runtime.js'
 import { canAdminPreview, createImportPreviewClient } from '@/lib/import-preview-client.js'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard,
   Building2,
@@ -13,15 +14,20 @@ import {
   MapPin,
   ShieldCheck,
   Database,
-  FileInput
+  FileInput,
+  Mail,
+  ClipboardList
 } from 'lucide-react'
 
 const importClient = createImportPreviewClient()
 
-export default function AdminSidebar({ responsive = false }) {
+export default function AdminSidebar({ responsive = false, onNavigate }) {
   const location = useLocation()
+  const { t } = useTranslation()
+  const [emailsAllowed, setEmailsAllowed] = useState(false)
   const [platformAdmin, setPlatformAdmin] = useState(false)
   const [importAllowed, setImportAllowed] = useState(false)
+  const [applicationsAllowed, setApplicationsAllowed] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -33,7 +39,11 @@ export default function AdminSidebar({ responsive = false }) {
     }).then(async response => {
       if (!response.ok) return
       const data = await response.json()
-      if (active && !controller.signal.aborted) setPlatformAdmin(data.is_platform_admin === true)
+      if (active && !controller.signal.aborted) {
+        setPlatformAdmin(data.is_platform_admin === true)
+        setEmailsAllowed(data.can_manage_emails === true)
+        setApplicationsAllowed(data.can_view_applications === true)
+      }
     }).catch(() => {})
     importClient.capabilities({ signal: controller.signal }).then(capabilities => {
       if (active && !controller.signal.aborted) setImportAllowed(canAdminPreview(capabilities))
@@ -66,8 +76,10 @@ export default function AdminSidebar({ responsive = false }) {
         { path: '/admin/empresas', icon: Building2, label: 'Empresas' },
         { path: '/admin/candidatos', icon: Users, label: 'Candidatos' },
         { path: '/admin/vagas', icon: Briefcase, label: 'Vagas' },
+        ...(applicationsAllowed ? [{ path: '/admin/candidaturas', icon: ClipboardList, label: t('adminApplications.menu') }] : []),
         ...(platformAdmin ? [{ path: '/admin/usuarios', icon: ShieldCheck, label: 'Usuários e acessos' }] : []),
-        ...(importAllowed ? [{ path: '/admin/importacoes', icon: FileInput, label: 'Importações' }] : [])
+        ...(importAllowed ? [{ path: '/admin/importacoes', icon: FileInput, label: 'Importações' }] : []),
+        ...(emailsAllowed ? [{ path: '/admin/emails', icon: Mail, label: t('adminEmails.menu') }] : [])
       ]
     },
     {
@@ -84,8 +96,8 @@ export default function AdminSidebar({ responsive = false }) {
   ]
 
   return (
-    <aside className={responsive ? 'w-full bg-white shadow-lg md:min-h-[calc(100vh-72px)] md:w-64' : 'w-64 bg-white shadow-lg min-h-[calc(100vh-72px)]'}>
-      <nav className="p-4" aria-label="Navegação administrativa">
+    <aside className={responsive ? 'w-full bg-white' : 'w-64 bg-white shadow-lg min-h-[calc(100vh-72px)]'}>
+      <nav className="p-4" aria-label={t('adminShell.navigation')}>
         <div className="space-y-1">
           {menuItems.map((group, groupIndex) => (
             <div key={groupIndex}>
@@ -100,6 +112,7 @@ export default function AdminSidebar({ responsive = false }) {
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={onNavigate}
                     className={linkClass(item.path)}
                     aria-current={isActive(item.path) ? 'page' : undefined}
                   >

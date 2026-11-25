@@ -13,9 +13,10 @@ const AdminCRUDPage = ({
   apiEndpoint, // Nova prop: endpoint da API (ex: '/config/areas')
   storageKey, // Mantido para compatibilidade, mas não usado mais
   fields,
-  icon: Icon,
+  icon,
   initialData = []
 }) => {
+  const Icon = icon;
   const [items, setItems] = useState([]);
   const [filteredItems, setFilteredItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -223,7 +224,7 @@ const AdminCRUDPage = ({
     <>
       {/* Page Header */}
       <div className="mb-6">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <div>
             <h2 className="text-3xl font-bold text-gray-900">{title}</h2>
             <p className="text-gray-600 mt-1">{subtitle}</p>
@@ -330,7 +331,7 @@ const AdminCRUDPage = ({
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-lg max-w-2xl w-full min-w-0 max-h-[90vh] overflow-y-auto break-words">
             <div className="bg-gradient-to-r from-[#1F3B47] to-[#2a5261] text-white p-4 flex items-center justify-between sticky top-0">
               <h3 className="text-xl font-semibold">
                 {editingItem ? `Editar ${singularName}` : `Novo ${singularName}`}
@@ -385,7 +386,7 @@ const AdminCRUDPage = ({
                 ))}
               </div>
 
-              <div className="flex gap-3 mt-6">
+              <div className="flex flex-wrap gap-3 mt-6">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}

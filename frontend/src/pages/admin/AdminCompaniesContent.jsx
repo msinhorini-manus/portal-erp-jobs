@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Building2, Crown, Edit2, KeyRound, Save, ShieldCheck, X } from 'lucide-react'
 import toast, { Toaster } from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 
 const labels = { pending: 'Aguardando aprovação', approved: 'Aprovada', rejected: 'Rejeitada', suspended: 'Suspensa' }
 const buttonClass = 'rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50'
-const inputClass = 'mt-1 w-full rounded-lg border px-3 py-2'
+const inputClass = 'mt-1 w-full min-w-0 rounded-lg border px-3 py-2'
 
 async function request(path, options = {}) {
   const response = await appFetch(`/api/admin${path}`, {
@@ -19,6 +20,7 @@ async function request(path, options = {}) {
 }
 
 export default function AdminCompaniesContent() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const [search, setSearch] = useState(params.get('search') || '')
   const [status, setStatus] = useState('')
@@ -58,7 +60,7 @@ export default function AdminCompaniesContent() {
     try {
       const data = await request(`/companies/${company.id}`)
       setSelected({ ...data.company, jobs: data.jobs || [], stats: data.stats || {} })
-      setEditData({ name: data.company.name || '', phone: data.company.phone || '', city: data.company.city || '', state: data.company.state || '', is_member: Boolean(data.company.is_member), max_active_jobs: data.company.max_active_jobs ?? 3 })
+      setEditData({ name: data.company.name || '', phone: data.company.phone || '', city: data.company.city || '', state: data.company.state || '', is_member: Boolean(data.company.is_member), max_active_jobs: data.company.max_active_jobs ?? 3, application_contact_email: data.company.application_contact_email || '' })
       setEditMode(false)
     } catch (error) { toast.error(error.message) }
   }
@@ -96,7 +98,7 @@ export default function AdminCompaniesContent() {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="min-w-0 space-y-6">
       <Toaster position="top-right" />
       <div><h1 className="text-3xl font-bold text-gray-900">Gestão de Empresas</h1><p className="mt-2 text-gray-600">{result.total} empresas cadastradas neste site.</p></div>
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Aprovação administrativa obrigatória.</strong> Toda nova empresa fica aguardando aprovação. Somente após liberação do administrador poderá publicar vagas e consultar candidatos. Recuperar senha, ativar conta ou marcar como membro não aprova a empresa.</div>
@@ -116,16 +118,16 @@ export default function AdminCompaniesContent() {
         </tr>)}
         {!result.companies.length && <tr><td colSpan={5} className="p-8 text-center text-gray-500">{loading ? 'Carregando empresas...' : 'Nenhuma empresa encontrada.'}</td></tr>}
       </tbody></table></div>
-      <div className="flex items-center justify-between text-sm"><span>Página {page} de {Math.max(1, result.pages)}</span><div className="flex gap-2"><button className={buttonClass} disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Anterior</button><button className={buttonClass} disabled={page >= result.pages || loading} onClick={() => setPage(page + 1)}>Próxima</button></div></div>
-      {decision && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form onSubmit={decide} role="dialog" aria-modal="true" aria-labelledby="company-decision-title" className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><span>Página {page} de {Math.max(1, result.pages)}</span><div className="flex gap-2"><button className={buttonClass} disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Anterior</button><button className={buttonClass} disabled={page >= result.pages || loading} onClick={() => setPage(page + 1)}>Próxima</button></div></div>
+      {decision && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form onSubmit={decide} role="dialog" aria-modal="true" aria-labelledby="company-decision-title" className="max-h-[90vh] w-full min-w-0 max-w-lg space-y-4 overflow-y-auto break-words rounded-xl bg-white p-4 sm:p-6">
         <h2 id="company-decision-title" className="text-xl font-semibold">{decision.kind === 'approve' ? 'Confirmar aprovação da empresa' : decision.kind === 'reject' ? 'Rejeitar empresa' : 'Suspender empresa'}</h2><p><strong>{decision.company.name}</strong></p>
         <p className="text-sm">{decision.kind === 'approve' ? 'Você está liberando esta empresa neste site. A decisão será auditada. Contas desativadas globalmente continuam bloqueadas e vagas antigas não serão republicadas.' : 'A empresa não poderá publicar vagas nem consultar candidatos. As vagas ativas deste site serão desativadas.'}</p>
         {decision.kind === 'reject' && <label className="block text-sm font-medium">Motivo da rejeição<textarea className={inputClass} required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>}
         <div className="flex justify-end gap-3"><button type="button" className={buttonClass} disabled={busy} onClick={() => setDecision(null)}>Cancelar</button><button className="rounded-lg bg-[#F7941D] px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={busy || (decision.kind === 'reject' && !reason.trim())}>{busy ? 'Processando...' : decision.kind === 'approve' ? 'Confirmar aprovação' : 'Confirmar decisão'}</button></div>
       </form></div>}
-      {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="company-details-title" className="max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-xl bg-white p-6">
+      {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="company-details-title" className="max-h-[90vh] w-full min-w-0 max-w-2xl space-y-5 overflow-y-auto break-words rounded-xl bg-white p-4 sm:p-6">
         <div className="flex items-center justify-between"><h2 id="company-details-title" className="text-xl font-semibold">{editMode ? 'Editar Empresa' : 'Detalhes da Empresa'}</h2><button type="button" aria-label="Fechar detalhes" disabled={busy} onClick={() => setSelected(null)}><X /></button></div>
-        {editMode ? <div className="grid gap-4 sm:grid-cols-2">{[['name', 'Nome da empresa'], ['phone', 'Telefone'], ['city', 'Cidade'], ['state', 'Estado']].map(([field, label]) => <label key={field} className="text-sm font-medium">{label}<input className={inputClass} value={editData[field]} onChange={e => setEditData({ ...editData, [field]: e.target.value })} /></label>)}<label className="text-sm font-medium">Limite de vagas<input className={inputClass} type="number" min={0} max={100} required value={editData.max_active_jobs} onChange={e => setEditData({ ...editData, max_active_jobs: Number(e.target.value) })} /></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editData.is_member} onChange={e => setEditData({ ...editData, is_member: e.target.checked })} />Membro Portal ERP (não altera aprovação)</label></div> : <div className="grid gap-4 sm:grid-cols-2">{[['Nome', selected.name], ['E-mail do responsável', selected.email], ['Identificação fiscal', selected.cnpj], ['Telefone', selected.phone], ['Localização', [selected.city, selected.state].filter(Boolean).join(' / ')], ['Aprovação', labels[selected.site_status]], ['Conta global do responsável', selected.global_active ? 'Ativa' : 'Desativada'], ['Vagas no histórico', selected.stats.total_jobs || 0], ['Limite de vagas', selected.max_active_jobs ?? 3], ['Membro Portal ERP', selected.is_member ? 'Sim' : 'Não']].map(([label, value]) => <div key={label}><p className="text-sm text-gray-500">{label}</p><p>{value ?? '—'}</p></div>)}</div>}
+        {editMode ? <div className="grid gap-4 sm:grid-cols-2">{[['name', 'Nome da empresa'], ['phone', 'Telefone'], ['city', 'Cidade'], ['state', 'Estado']].map(([field, label]) => <label key={field} className="text-sm font-medium">{label}<input className={inputClass} value={editData[field]} onChange={e => setEditData({ ...editData, [field]: e.target.value })} /></label>)}<label className="text-sm font-medium">Limite de vagas<input className={inputClass} type="number" min={0} max={100} required value={editData.max_active_jobs} onChange={e => setEditData({ ...editData, max_active_jobs: Number(e.target.value) })} /></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editData.is_member} onChange={e => setEditData({ ...editData, is_member: e.target.checked })} />Membro Portal ERP (não altera aprovação)</label><label className="text-sm font-medium sm:col-span-2">{t('jobResponsible.contact')}<input className={inputClass} type="email" maxLength={255} value={editData.application_contact_email} onChange={e => setEditData({ ...editData, application_contact_email: e.target.value })} aria-describedby="company-contact-help" /><span id="company-contact-help" className="block text-xs font-normal text-gray-500">{t('jobResponsible.contactHelp')}</span></label></div> : <div className="grid gap-4 sm:grid-cols-2">{[['Nome', selected.name], ['E-mail do responsável', selected.email], ['Identificação fiscal', selected.cnpj], ['Telefone', selected.phone], ['Localização', [selected.city, selected.state].filter(Boolean).join(' / ')], ['Aprovação', labels[selected.site_status]], ['Conta global do responsável', selected.global_active ? 'Ativa' : 'Desativada'], ['Vagas no histórico', selected.stats.total_jobs || 0], ['Limite de vagas', selected.max_active_jobs ?? 3], ['Membro Portal ERP', selected.is_member ? 'Sim' : 'Não'], [t('jobResponsible.contact'), selected.application_contact_email]].map(([label, value]) => <div key={label}><p className="text-sm text-gray-500">{label}</p><p>{value ?? '—'}</p></div>)}</div>}
         <div className="flex justify-end gap-3 border-t pt-4">
           <button type="button" className={buttonClass} disabled={busy} onClick={() => { if (editMode) setEditMode(false); else setSelected(null) }}>{editMode ? 'Cancelar' : 'Fechar'}</button>
           {editMode ? (

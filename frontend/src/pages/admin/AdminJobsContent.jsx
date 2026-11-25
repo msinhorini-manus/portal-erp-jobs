@@ -1,6 +1,7 @@
 import { appFetch } from '@/lib/regional-runtime.js'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import JobResponsibleSelect from '@/components/JobResponsibleSelect.jsx'
 import { Briefcase, Search, Eye, Building2, MapPin, Calendar, ToggleLeft, ToggleRight, X, Users, Plus, Edit2, Trash2, Save, DollarSign, Clock } from 'lucide-react'
 import toast, { Toaster } from 'react-hot-toast'
 
@@ -227,7 +228,8 @@ export default function AdminJobsContent() {
           experience_level: data.experience_level || '',
           salary_min: data.salary_min || '',
           salary_max: data.salary_max || '',
-          salary_visible: data.salary_visible !== false
+          salary_visible: data.salary_visible !== false,
+          responsible_company_user_id: data.responsible_company_user_id ?? null
         })
         setShowModal(true)
         setEditMode(false)
@@ -238,6 +240,14 @@ export default function AdminJobsContent() {
     }
   }
 
+  const loadResponsibles = useCallback(async () => {
+    if (!selectedJob?.company_id) return []
+    const response = await appFetch(`/api/admin/emails/companies/${selectedJob.company_id}/responsibles`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }, cache: 'no-store',
+    })
+    if (!response.ok) throw new Error('responsibles')
+    return (await response.json()).items || []
+  }, [selectedJob?.company_id])
   const saveJobSettings = async () => {
     try {
       const token = localStorage.getItem('authToken')
@@ -283,7 +293,7 @@ export default function AdminJobsContent() {
       <Toaster position="top-right" />
 
       {/* Header */}
-      <div className="mb-8 flex justify-between items-center">
+      <div className="mb-8 flex flex-wrap justify-between items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('adminJobsList.title')}</h1>
           <p className="text-gray-600">{t('adminJobsList.totalLine', { total: statusCounts.all ?? pageInfo.total })}</p>
@@ -334,7 +344,7 @@ export default function AdminJobsContent() {
       </div>
 
       {/* Jobs Table */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+      <div className="bg-white rounded-lg shadow-md overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
@@ -358,7 +368,7 @@ export default function AdminJobsContent() {
               jobs.map((job) => (
                 <tr key={job.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
                         <Briefcase className="w-5 h-5 text-orange-600" />
                       </div>
@@ -446,7 +456,7 @@ export default function AdminJobsContent() {
             ? t('adminJobsList.none')
             : t('adminJobsList.range', { from: (page - 1) * perPage + 1, to: Math.min(page * perPage, pageInfo.total), total: pageInfo.total })}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm text-gray-600 flex items-center gap-2">
             {t('adminJobsList.perPage')}
             <select
@@ -477,8 +487,8 @@ export default function AdminJobsContent() {
 
       {/* Modal de Criar Vaga */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full min-w-0 max-h-[90vh] overflow-y-auto break-words">
             <div className="p-6 border-b flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-900">Nova Vaga</h2>
               <button
@@ -489,8 +499,8 @@ export default function AdminJobsContent() {
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Título da Vaga *</label>
                   <input
                     type="text"
@@ -500,7 +510,7 @@ export default function AdminJobsContent() {
                     placeholder="Ex: Desenvolvedor Full Stack Sênior"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Empresa *</label>
                   <select
                     value={createData.company_id}
@@ -625,7 +635,7 @@ export default function AdminJobsContent() {
                     placeholder="10000"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -636,7 +646,7 @@ export default function AdminJobsContent() {
                     <span className="text-sm text-gray-700">Exibir salário na vaga</span>
                   </label>
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Descrição da Vaga</label>
                   <textarea
                     value={createData.description}
@@ -646,7 +656,7 @@ export default function AdminJobsContent() {
                     placeholder="Descreva as responsabilidades e atividades da vaga..."
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Requisitos</label>
                   <textarea
                     value={createData.requirements}
@@ -656,7 +666,7 @@ export default function AdminJobsContent() {
                     placeholder="Liste os requisitos necessários para a vaga..."
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Benefícios</label>
                   <textarea
                     value={createData.benefits}
@@ -667,7 +677,7 @@ export default function AdminJobsContent() {
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 <button
                   onClick={() => setShowCreateModal(false)}
                   className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
@@ -688,8 +698,8 @@ export default function AdminJobsContent() {
 
       {/* Modal de Detalhes/Editar */}
       {showModal && selectedJob && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full min-w-0 max-h-[90vh] overflow-y-auto break-words">
             <div className="p-6 border-b flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-900">
                 {editMode ? 'Editar Vaga' : 'Detalhes da Vaga'}
@@ -704,8 +714,16 @@ export default function AdminJobsContent() {
             <div className="p-6 space-y-6">
               {editMode ? (
                 /* Modo de Edição */
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
+                    <JobResponsibleSelect
+                      id="admin-job-responsible"
+                      load={loadResponsibles}
+                      value={editData.responsible_company_user_id}
+                      onChange={value => setEditData({ ...editData, responsible_company_user_id: value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Título da Vaga</label>
                     <input
                       type="text"
@@ -823,7 +841,7 @@ export default function AdminJobsContent() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                     />
                   </div>
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -834,7 +852,7 @@ export default function AdminJobsContent() {
                       <span className="text-sm text-gray-700">Exibir salário na vaga</span>
                     </label>
                   </div>
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
                     <textarea
                       value={editData.description}
@@ -843,7 +861,7 @@ export default function AdminJobsContent() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                     />
                   </div>
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Requisitos</label>
                     <textarea
                       value={editData.requirements}
@@ -852,7 +870,7 @@ export default function AdminJobsContent() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                     />
                   </div>
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Benefícios</label>
                     <textarea
                       value={editData.benefits}
@@ -865,8 +883,8 @@ export default function AdminJobsContent() {
               ) : (
                 /* Modo de Visualização */
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="sm:col-span-2">
                       <label className="text-sm font-medium text-gray-500">Título</label>
                       <p className="text-gray-900 text-lg font-semibold">{selectedJob.title}</p>
                     </div>
@@ -937,7 +955,7 @@ export default function AdminJobsContent() {
               )}
 
               {/* Botões de Ação */}
-              <div className="flex justify-end gap-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 {editMode ? (
                   <>
                     <button

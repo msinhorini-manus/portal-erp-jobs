@@ -75,6 +75,10 @@ class Config:
     IMPORT_PREVIEW_REQUEST_RATE_LIMIT = 60
     IMPORT_PREVIEW_UPLOAD_RATE_LIMIT = 6
     # Stage 2: writes only pending jobs for existing approved companies. Off by default.
+    EMAIL_EVENTS_ENABLED = os.getenv("EMAIL_EVENTS_ENABLED", "false").strip().lower() == "true"
+    # Operational allowlist: templates for other countries/locales may exist, but nothing runs there.
+    EMAIL_EVENTS_ALLOWED_SITES = os.getenv("EMAIL_EVENTS_ALLOWED_SITES", "BR")
+    EMAIL_EVENTS_ALLOWED_LOCALES = os.getenv("EMAIL_EVENTS_ALLOWED_LOCALES", "pt-BR")
     IMPORT_EXECUTION_ENABLED = os.getenv("IMPORT_EXECUTION_ENABLED", "false").strip().lower() == "true"
     IMPORT_EXECUTION_MAX_JOBS = 200
     IMPORT_EXECUTION_RATE_LIMIT = 6

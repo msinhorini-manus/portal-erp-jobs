@@ -242,7 +242,7 @@ export default function AdminCandidatesContent() {
       <Toaster position="top-right" />
 
       {/* Header */}
-      <div className="mb-8 flex justify-between items-center">
+      <div className="mb-8 flex flex-wrap justify-between items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Gestão de Candidatos</h1>
           <p className="text-gray-600">{pagination.total} candidatos cadastrados. Conta global e acesso regional são separados.</p>
@@ -271,7 +271,7 @@ export default function AdminCandidatesContent() {
       </div>
 
       {/* Candidates Table */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+      <div className="bg-white rounded-lg shadow-md overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
@@ -385,12 +385,12 @@ export default function AdminCandidatesContent() {
         </table>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-sm"><span>Página {page} de {Math.max(1, pagination.pages)}</span><div className="flex gap-2"><button disabled={page <= 1} className="rounded border px-3 py-2 disabled:opacity-50" onClick={() => setPage(page - 1)}>Anterior</button><button disabled={page >= pagination.pages} className="rounded border px-3 py-2 disabled:opacity-50" onClick={() => setPage(page + 1)}>Próxima</button></div></div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"><span>Página {page} de {Math.max(1, pagination.pages)}</span><div className="flex gap-2"><button disabled={page <= 1} className="rounded border px-3 py-2 disabled:opacity-50" onClick={() => setPage(page - 1)}>Anterior</button><button disabled={page >= pagination.pages} className="rounded border px-3 py-2 disabled:opacity-50" onClick={() => setPage(page + 1)}>Próxima</button></div></div>
 
       {/* Modal de Criar Candidato */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full min-w-0 max-h-[90vh] overflow-y-auto break-words">
             <div className="p-6 border-b flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-900">Novo Candidato</h2>
               <button
@@ -401,7 +401,7 @@ export default function AdminCandidatesContent() {
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Nome *</label>
                   <input
@@ -531,7 +531,7 @@ export default function AdminCandidatesContent() {
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 <button
                   onClick={() => setShowCreateModal(false)}
                   className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
@@ -552,8 +552,8 @@ export default function AdminCandidatesContent() {
 
       {/* Modal de Detalhes/Editar */}
       {showModal && selectedCandidate && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full min-w-0 max-h-[90vh] overflow-y-auto break-words">
             <div className="p-6 border-b flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-900">
                 {editMode ? 'Editar Candidato' : 'Detalhes do Candidato'}
@@ -568,7 +568,7 @@ export default function AdminCandidatesContent() {
             <div className="p-6 space-y-6">
               {editMode ? (
                 /* Modo de Edição */
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Nome</label>
                     <input
@@ -672,7 +672,7 @@ export default function AdminCandidatesContent() {
                 </div>
               ) : (
                 /* Modo de Visualização */
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium text-gray-500">Nome</label>
                     <p className="text-gray-900">{selectedCandidate.name || `${selectedCandidate.first_name} ${selectedCandidate.last_name}`}</p>
@@ -735,7 +735,7 @@ export default function AdminCandidatesContent() {
               )}
 
               {/* Botões de Ação */}
-              <div className="flex justify-end gap-3 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
                 {editMode ? (
                   <>
                     <button

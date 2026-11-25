@@ -1,4 +1,6 @@
 """Regional application routes for candidates and companies."""
+import sqlite3
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from sqlalchemy import and_
@@ -10,9 +12,21 @@ from src.models.company import CompanySite, CompanyStatus
 from src.models.job import Job
 from src.regional_access import get_candidate_access, get_company_access
 from src.regional_context import get_current_site
-from src.services.jobs import pagination_args
+from sqlalchemy.exc import IntegrityError
+from src.services.email_events import enqueue_application_created
+from src.services.jobs import ACTIVE_JOB_STATUSES, pagination_args
 
 applications_bp = Blueprint("applications", __name__, url_prefix="/api/applications")
+
+
+def _is_application_duplicate(exc):
+    """Only the job/candidate unique constraint is a business duplicate, never an outbox/other error."""
+    original = exc.orig
+    if isinstance(original, sqlite3.IntegrityError):
+        return (getattr(original, 'sqlite_errorcode', None) == sqlite3.SQLITE_CONSTRAINT_UNIQUE
+                and str(original) == 'UNIQUE constraint failed: applications.job_id, applications.candidate_id')
+    return (getattr(original, 'sqlstate', None) == '23505' or getattr(original, 'pgcode', None) == '23505') and (
+        getattr(getattr(original, 'diag', None), 'constraint_name', None) == 'unique_job_candidate')
 
 
 def _approved_job_query(site):
@@ -71,7 +85,10 @@ def apply_to_job():
         if not job_id:
             return jsonify({"error": "ID da vaga é obrigatório"}), 400
 
-        job = _approved_job_query(site).filter(Job.id == job_id, Job.is_active.is_(True)).first()
+        job = _approved_job_query(site).filter(
+            Job.id == job_id, Job.is_active.is_(True), Job.status.in_(ACTIVE_JOB_STATUSES),
+            db.or_(Job.expires_at.is_(None), Job.expires_at > db.func.current_timestamp()),
+        ).first()
         if not job:
             return jsonify({"error": "Vaga não encontrada ou não está ativa"}), 404
 
@@ -89,10 +106,17 @@ def apply_to_job():
             site_id=site.id,
             status=ApplicationStatus.APPLIED,
         )
-        db.session.add(application)
-        db.session.flush()
-        application.add_created_event(int(get_jwt_identity()), "candidate")
-        db.session.commit()
+        try:
+            db.session.add(application)
+            db.session.flush()
+            application.add_created_event(int(get_jwt_identity()), "candidate")
+            enqueue_application_created(application)  # persistence failures roll back application + history + outbox
+            db.session.commit()
+        except IntegrityError as exc:
+            db.session.rollback()
+            if _is_application_duplicate(exc):
+                return jsonify({"error": "Você já se candidatou a esta vaga"}), 409  # concurrent duplicate
+            raise
 
         return jsonify({
             "message": "Candidatura enviada com sucesso",

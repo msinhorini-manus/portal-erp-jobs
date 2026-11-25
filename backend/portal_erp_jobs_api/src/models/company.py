@@ -184,6 +184,7 @@ class CompanySite(db.Model):
     description = db.Column(db.Text, nullable=True)
     website = db.Column(db.String(500), nullable=True)
     logo_url = db.Column(db.String(500), nullable=True)
+    application_contact_email = db.Column(db.String(255), nullable=True)
     company_size = db.Column(db.String(50), nullable=True)
     sector = db.Column(db.String(100), nullable=True)
     street_address = db.Column(db.String(200), nullable=True)

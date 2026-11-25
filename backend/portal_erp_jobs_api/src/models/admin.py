@@ -30,7 +30,12 @@ class AdminPermission:
 
     # Reports & Analytics
     VIEW_REPORTS = 'view_reports'
+    VIEW_APPLICATIONS = 'view_applications'
     EXPORT_DATA = 'export_data'
+    MANAGE_EMAILS = 'manage_emails'  # view the Central (templates, rules, history)
+    EDIT_EMAIL_TEMPLATES = 'edit_email_templates'
+    PUBLISH_EMAIL_TEMPLATES = 'publish_email_templates'
+    ACTIVATE_EMAIL_RULES = 'activate_email_rules'
 
 # Default permissions by role
 DEFAULT_PERMISSIONS = {
@@ -48,7 +53,9 @@ DEFAULT_PERMISSIONS = {
         AdminPermission.MANAGE_TECHNOLOGIES: True,
         AdminPermission.MANAGE_SOFTWARES: True,
         AdminPermission.VIEW_REPORTS: True,
+        AdminPermission.VIEW_APPLICATIONS: True,
         AdminPermission.EXPORT_DATA: True,
+        AdminPermission.MANAGE_EMAILS: True,
     },
     AdminRole.ADMIN: {
         AdminPermission.MANAGE_ADMINS: False,
@@ -64,6 +71,7 @@ DEFAULT_PERMISSIONS = {
         AdminPermission.MANAGE_TECHNOLOGIES: True,
         AdminPermission.MANAGE_SOFTWARES: True,
         AdminPermission.VIEW_REPORTS: True,
+        AdminPermission.VIEW_APPLICATIONS: False,
         AdminPermission.EXPORT_DATA: False,
     },
     AdminRole.MODERATOR: {
@@ -80,6 +88,7 @@ DEFAULT_PERMISSIONS = {
         AdminPermission.MANAGE_TECHNOLOGIES: False,
         AdminPermission.MANAGE_SOFTWARES: False,
         AdminPermission.VIEW_REPORTS: True,
+        AdminPermission.VIEW_APPLICATIONS: False,
         AdminPermission.EXPORT_DATA: False,
     }
 }

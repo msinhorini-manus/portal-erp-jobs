@@ -64,6 +64,8 @@ class Job(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     status = db.Column(db.String(20), nullable=False, default='active')
     is_featured = db.Column(db.Boolean, nullable=False, default=False)
+    responsible_company_user_id = db.Column(
+        db.Integer, db.ForeignKey('company_users.id', ondelete='SET NULL'), nullable=True)
     is_company_hidden = db.Column(db.Boolean, default=False)
 
     # Dates

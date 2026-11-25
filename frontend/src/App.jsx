@@ -53,6 +53,8 @@ import AdminCompaniesContent from './pages/admin/AdminCompaniesContent'
 import AdminJobsContent from './pages/admin/AdminJobsContent'
 import AdminAccessContent from './pages/admin/AdminAccessContent'
 import AdminImportsContent from './pages/admin/AdminImportsContent'
+import AdminEmailsContent from './pages/admin/AdminEmailsContent'
+import AdminApplicationsContent from './pages/admin/AdminApplicationsContent'
 
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage'
@@ -116,6 +118,8 @@ function App() {
             <Route path="/admin/vagas" element={<AdminJobsContent />} />
             <Route path="/admin/usuarios" element={<AdminAccessContent />} />
             <Route path="/admin/importacoes" element={<AdminImportsContent />} />
+            <Route path="/admin/emails" element={<AdminEmailsContent />} />
+            <Route path="/admin/candidaturas" element={<AdminApplicationsContent />} />
           </Route>
 
           {/* Rotas com Layout Principal (Navbar + Footer) */}

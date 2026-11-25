@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Building2, MapPin, Briefcase, DollarSign, FileText, Code, Globe, CheckCircle } from 'lucide-react';
 import { jobAPI, configAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import JobResponsibleSelect from '../components/JobResponsibleSelect';
 
 export default function PostJobPage() {
   const navigate = useNavigate();
@@ -130,6 +131,8 @@ export default function PostJobPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [loadingJob, setLoadingJob] = useState(isEditing);
+  const [responsibleId, setResponsibleId] = useState(null);
+  const loadResponsibles = useCallback(() => jobAPI.responsibles(), []);
 
   // Carregar dados da vaga se estiver editando
   useEffect(() => {
@@ -141,7 +144,8 @@ export default function PostJobPage() {
   const loadJobData = async () => {
     try {
       setLoadingJob(true);
-      const job = await jobAPI.getById(id);
+      const job = await jobAPI.getMine(id);
+      setResponsibleId(job.responsible_company_user_id ?? null);
 
       // Preencher formulário com dados da vaga
       setFormData({
@@ -195,6 +199,7 @@ export default function PostJobPage() {
         state: formData.state,
         city: formData.city,
         contract_type: formData.contractType,
+        responsible_company_user_id: responsibleId,
       };
 
       let response;
@@ -580,6 +585,7 @@ export default function PostJobPage() {
             {/* Etapa 4: Salário e Localização */}
             {currentStep === 4 && (
               <div className="space-y-6">
+                <JobResponsibleSelect load={loadResponsibles} value={responsibleId} onChange={setResponsibleId} id="company-job-responsible" />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Faixa Salarial (R$)
