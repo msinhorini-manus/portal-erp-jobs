@@ -4,7 +4,7 @@ import { File } from 'node:buffer'
 import {
   buildImportReportCsv, canAdminPreview, createImportPreviewClient, createImportRequestGate,
   filterImportItems, importCsvCell, importDisplayText, IMPORT_MAX_FILE_BYTES,
-  paginateImportItems, validateImportCapabilities, validateImportFile, validateImportPreview, validatePastedImportJson,
+  paginateImportItems, canAdminExecute, validateImportCapabilities, validateImportFile, validateImportPreview, validatePastedImportJson,
 } from '../src/lib/import-preview-client.js'
 import { appFetch, setRegionalRuntime } from '../src/lib/regional-runtime.js'
 import { capabilitiesFixture, previewFixture } from './import-preview.fixtures.mjs'
@@ -23,7 +23,12 @@ test('capabilities and actor platform permission are validated without trusting 
   assert.equal(canAdminPreview({ ...capabilitiesFixture, actor: 'agent' }), false)
   assert.equal(canAdminPreview({ ...capabilitiesFixture, preview_enabled: false }), false)
   assert.equal(canAdminPreview(null), false)
-  for (const patch of [{ country_code: 'MX' }, { country_code: 'CO' }, { execution_enabled: true }, { preview_enabled: 'true' }, { actor: 'regional_admin' }, { max_file_bytes: IMPORT_MAX_FILE_BYTES + 1 }, { max_rows: 10001 }, { formats: ['exe'] }, { formats: [] }]) {
+  // Stage 2: the server flag is reported as a boolean; recording is offered only when it is true.
+  assert.equal(validateImportCapabilities({ ...capabilitiesFixture, execution_enabled: true }).execution_enabled, true)
+  assert.equal(canAdminExecute(capabilitiesFixture), false)
+  assert.equal(canAdminExecute({ ...capabilitiesFixture, execution_enabled: true }), true)
+  assert.equal(canAdminExecute({ ...capabilitiesFixture, execution_enabled: true, actor: 'agent' }), false)
+  for (const patch of [{ country_code: 'MX' }, { country_code: 'CO' }, { execution_enabled: 'true' }, { execution_enabled: undefined }, { preview_enabled: 'true' }, { actor: 'regional_admin' }, { max_file_bytes: IMPORT_MAX_FILE_BYTES + 1 }, { max_rows: 10001 }, { formats: ['exe'] }, { formats: [] }]) {
     assert.throws(() => validateImportCapabilities({ ...capabilitiesFixture, ...patch }), { code: 'invalid_response' })
   }
 })
@@ -53,7 +58,7 @@ test('file preview is multipart file field with no manual Content-Type or execut
   assert.equal(captured[1].body instanceof FormData, true)
   assert.equal(captured[1].body.get('file').name, 'synthetic.zip')
   assert.equal(result.execution_enabled, false)
-  assert.deepEqual(Object.keys(client).sort(), ['capabilities', 'preview'])
+  assert.deepEqual(Object.keys(client).sort(), ['batches', 'capabilities', 'confirm', 'plan', 'preview', 'revert'])
 })
 
 test('pasted JSON is submitted only by preview call, intact, with application/json', async () => {
@@ -282,4 +287,55 @@ test('CSV neutralizes formulas including whitespace/control obfuscation and esca
   assert.ok(csv.includes('"\'=HYPERLINK'))
   assert.ok(csv.includes('Proposta de criação'))
   assert.equal(buildImportReportCsv(preview, []).split('\r\n').length, 2)
+})
+
+const execCaps = { ...capabilitiesFixture, execution_enabled: true }
+const pid = 'jipreview_' + 'a'.repeat(32)
+const planFixture = { preview_id: pid, country_code: 'BR', importable: 1, skipped: 1, max_jobs: 200, rows: [
+  { line: 2, label: 'Analista', outcome: 'create', reason: 'ready', message: 'ignored server text' },
+  { line: 3, label: 'Outra', outcome: 'skip', reason: 'missing_source_key', message: '<b>x</b>' }] }
+test('stage 2 endpoints are refused locally while the server flag is off, without HTTP', () => {
+  let calls = 0
+  const client = clientWith(async () => { calls++; return reply({}) })
+  for (const call of [() => client.plan({ jsonText: '{}', capabilities: capabilitiesFixture }), () => client.confirm({ jsonText: '{}', previewId: pid, capabilities: capabilitiesFixture }),
+    () => client.batches({ capabilities: capabilitiesFixture }), () => client.revert({ batchId: 1, capabilities: capabilitiesFixture })]) assert.throws(call, { code: 'execution_disabled' })
+  assert.equal(calls, 0)
+})
+test('plan uses fixed client reason texts and rejects inconsistent totals', async () => {
+  const client = clientWith(async () => reply(planFixture))
+  const plan = await client.plan({ jsonText: '{"empresas": []}', capabilities: execCaps })
+  assert.equal(plan.rows[0].message, 'Será criada como vaga pendente.')
+  assert.doesNotMatch(plan.rows[1].message, /<b>/)
+  for (const bad of [{ importable: 2 }, { preview_id: 'x' }, { country_code: 'MX' }, { rows: [{ ...planFixture.rows[0], reason: 'weird' }, planFixture.rows[1]] }]) {
+    await assert.rejects(clientWith(async () => reply({ ...planFixture, ...bad })).plan({ jsonText: '{}', capabilities: execCaps }), { code: 'invalid_response' })
+  }
+})
+test('confirm sends preview_id (query for JSON, form field for file) and requires it', async () => {
+  const calls = []
+  const batch = { batch_id: 7, preview_id: pid, status: 'applied', created: 1, skipped: 1, created_at: '2026-11-25T05:00:00Z', reverted_at: null, rows: [{ ...planFixture.rows[0], job_id: 900 }, planFixture.rows[1]] }
+  const client = clientWith(async (...args) => { calls.push(args); return reply(batch) })
+  assert.throws(() => client.confirm({ jsonText: '{}', capabilities: execCaps }), { code: 'preview_required' })
+  assert.equal(calls.length, 0)
+  const result = await client.confirm({ jsonText: '{"empresas": []}', previewId: pid, capabilities: execCaps })
+  assert.equal(calls[0][0], `/api/admin/importacoes/confirm?preview_id=${pid}`)
+  assert.equal(calls[0][1].method, 'POST')
+  assert.equal(result.batch_id, 7)
+  await client.confirm({ file: new File(['{}'], 'a.json'), previewId: pid, capabilities: execCaps })
+  assert.equal(calls[1][0], '/api/admin/importacoes/confirm')
+  assert.equal(calls[1][1].body.get('preview_id'), pid)
+  assert.equal(calls[1][1].headers['Content-Type'], undefined)
+})
+test('batches list and revert validate DTOs; revert uses POST on the batch path', async () => {
+  const calls = []
+  const core = { batch_id: 7, preview_id: pid, status: 'reverted', created: 1, skipped: 0, created_at: '2026-11-25T05:00:00Z', reverted_at: '2026-11-25T05:10:00Z' }
+  const client = clientWith(async (...args) => { calls.push(args); return reply(args[0].endsWith('/revert') ? { ...core, archived: 1, kept_published: 0 } : { batches: [core] }) })
+  assert.equal((await client.batches({ capabilities: execCaps }))[0].status, 'reverted')
+  const rev = await client.revert({ batchId: 7, capabilities: execCaps })
+  assert.equal(calls[1][0], '/api/admin/importacoes/batches/7/revert')
+  assert.equal(calls[1][1].method, 'POST')
+  assert.equal(rev.archived, 1)
+  assert.throws(() => client.revert({ batchId: '7', capabilities: execCaps }), { code: 'invalid_batch' })
+  const message = await clientWith(async () => reply({ error: 'x' }, 409)).revert({ batchId: 7, capabilities: execCaps }).catch(err => err)
+  assert.equal(message.status, 409)
+  assert.match(message.message, /Gere a prévia novamente|desfeito/)
 })

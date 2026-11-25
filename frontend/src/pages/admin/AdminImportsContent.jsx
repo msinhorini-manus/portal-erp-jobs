@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, FileSearch, Download, ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react'
+import { Upload, FileSearch, Download, ShieldCheck, AlertTriangle, Loader2, Database, Undo2, ListChecks } from 'lucide-react'
 import {
-  buildImportReportCsv, canAdminPreview, createImportPreviewClient, createImportRequestGate,
+  buildImportReportCsv, canAdminExecute, canAdminPreview, createImportPreviewClient, createImportRequestGate,
   EXTERNAL_ID_LIMITATION, filterImportItems, IMPORT_ACTION_LABELS, IMPORT_ENTITY_LABELS,
   importDisplayText, paginateImportItems, validateImportFile,
 } from '@/lib/import-preview-client.js'
@@ -35,6 +35,75 @@ export default function AdminImportsContent({ client = defaultClient }) {
   const resultHeading = useRef(null)
   const resultFocusTicket = useRef(null)
   const allowed = canAdminPreview(capabilities)
+  const executionAllowed = canAdminExecute(capabilities)
+  const [plan, setPlan] = useState(null)
+  const [execBusy, setExecBusy] = useState(false)
+  const [execError, setExecError] = useState(null)
+  const [acknowledged, setAcknowledged] = useState(false)
+  const [batchResult, setBatchResult] = useState(null)
+  const [batches, setBatches] = useState([])
+  const [batchesError, setBatchesError] = useState(null)
+  const [revertTarget, setRevertTarget] = useState(null)
+  const [revertNotice, setRevertNotice] = useState('')
+  const execLock = useRef(false)
+  const execGeneration = useRef(0)
+
+  function resetExecution() {
+    execGeneration.current += 1
+    execLock.current = false
+    setExecBusy(false)
+    setPlan(null)
+    setExecError(null)
+    setAcknowledged(false)
+    setBatchResult(null)
+  }
+
+  async function loadBatches() {
+    if (!canAdminExecute(capabilities)) return
+    try { setBatches(await client.batches({ capabilities })); setBatchesError(null) } catch (err) { if (err.name !== 'AbortError') setBatchesError(err) }
+  }
+
+  useEffect(() => {
+    setBatches([])
+    setBatchesError(null)
+    setRevertTarget(null)
+    if (executionAllowed) loadBatches()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the API capability changes.
+  }, [executionAllowed, client])
+
+  async function runExecution(kind, extra = {}) {
+    if (!executionAllowed || execLock.current) return // Same-tick double clicks never send a second write.
+    execLock.current = true
+    const generation = execGeneration.current
+    setExecBusy(true)
+    setExecError(null)
+    try {
+      const input = { ...(mode === 'file' ? { file } : { jsonText }), capabilities, ...extra }
+      const result = kind === 'plan' ? await client.plan(input) : await client.confirm(input)
+      if (generation !== execGeneration.current) return
+      if (kind === 'plan') { setPlan(result); setAcknowledged(false) } else { setBatchResult(result); setPlan(null); setAcknowledged(false); loadBatches() }
+    } catch (err) {
+      if (generation !== execGeneration.current || err.name === 'AbortError') return
+      setExecError(err)
+      if (kind === 'confirm' && err.status === 409) setPlan(null)
+    } finally {
+      if (generation === execGeneration.current) { execLock.current = false; setExecBusy(false) }
+    }
+  }
+
+  async function revertBatch(batchId) {
+    if (!executionAllowed || execLock.current) return
+    execLock.current = true
+    setExecBusy(true)
+    setExecError(null)
+    setRevertNotice('')
+    try {
+      const result = await client.revert({ batchId, capabilities })
+      setRevertNotice(`Lote #${result.batch_id} desfeito: ${result.archived.toLocaleString('pt-BR')} vaga(s) arquivada(s); ${result.kept_published.toLocaleString('pt-BR')} já publicada(s) mantida(s).`)
+      setRevertTarget(null)
+      loadBatches()
+    } catch (err) { if (err.name !== 'AbortError') setExecError(err) } finally { execLock.current = false; setExecBusy(false) }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -60,6 +129,7 @@ export default function AdminImportsContent({ client = defaultClient }) {
   const pagination = useMemo(() => paginateImportItems(filtered, page, pageSize), [filtered, page, pageSize])
 
   function clearResult() {
+    resetExecution()
     gate.current.invalidate()
     resultFocusTicket.current = null
     setBusy(false)
@@ -106,6 +176,7 @@ export default function AdminImportsContent({ client = defaultClient }) {
         ...(mode === 'file' ? { file } : { jsonText }), capabilities, signal: ticket.controller.signal,
       })
       if (!gate.current.isCurrent(ticket)) return
+      resetExecution()
       setPreview(result)
       setAction('')
       setEntity('')
@@ -146,17 +217,20 @@ export default function AdminImportsContent({ client = defaultClient }) {
   return (
     <section className="min-w-0 space-y-6" aria-labelledby="imports-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0"><h1 id="imports-title" className="text-2xl font-bold text-gray-900 sm:text-3xl">Importações</h1><p className="mt-2 text-sm text-gray-600">Etapa 1 · Validação e comparação de empresas, vagas e logos · Brasil</p></div>
-        <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">Somente prévia</span>
+        <div className="min-w-0"><h1 id="imports-title" className="text-2xl font-bold text-gray-900 sm:text-3xl">Importações</h1> <p className="mt-2 text-sm text-gray-600">{executionAllowed ? 'Etapa 2 · Prévia e gravação de vagas pendentes em empresas já cadastradas · Brasil' : 'Etapa 1 · Validação e comparação de empresas, vagas e logos · Brasil'}</p></div>
+        <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">{executionAllowed ? 'Gravação habilitada · vagas pendentes' : 'Somente prévia'}</span>
       </div>
-      <div role="note" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+      {executionAllowed ? <div role="note" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <p className="flex items-start gap-2 font-semibold"><AlertTriangle size={20} className="shrink-0" aria-hidden="true" />A prévia não grava nada. A gravação só acontece depois de “Ver o que será gravado” e da sua confirmação explícita.</p>
+        <p>Somente vagas são criadas, sempre como <strong>Pendentes</strong> e sem área ou tecnologias. Nada é publicado até a aprovação em Admin → Vagas, que aplica o limite de vagas da empresa. Empresas não são criadas nem alteradas; vagas sem CNPJ da empresa ou sem fonte + id_fonte (ou link Gupy) são puladas. Não há convites nem e-mails.</p>
+      </div> : <div role="note" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="flex items-start gap-2 font-semibold"><AlertTriangle size={20} className="shrink-0" aria-hidden="true" />Nenhuma gravação será realizada nesta etapa.</p>
         <p>Criações e atualizações são apenas propostas. Não serão publicadas empresas ou vagas, aplicados limites ou membros, emitidos convites nem enviados e-mails. Esta prévia é temporária, sem fila ou histórico persistido.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4">
+      </div>}
+      {!executionAllowed && <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4">
         <button type="button" disabled aria-describedby="execution-disabled-reason" className={buttonClass}>Confirmar importação</button>
         <p id="execution-disabled-reason" className="text-sm font-semibold text-gray-700">Gravação ainda não habilitada nesta etapa</p>
-      </div>
+      </div>}
 
       {accessLoading && <p role="status" className="flex items-center gap-2 text-gray-700"><Loader2 size={20} className="animate-spin" aria-hidden="true" />Verificando permissão na API regional...</p>}
       {!accessLoading && !allowed && <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
@@ -165,7 +239,7 @@ export default function AdminImportsContent({ client = defaultClient }) {
       </div>}
 
       {allowed && <div className="space-y-4 rounded-xl border bg-white p-4 shadow-sm sm:p-6" aria-busy={busy}>
-        <div className="flex items-start gap-2 text-sm text-gray-700"><ShieldCheck size={20} className="shrink-0 text-green-700" aria-hidden="true" /><p>Acesso de administrador de plataforma confirmado pela API. Prévia habilitada; execução desabilitada.</p></div>
+        <div className="flex items-start gap-2 text-sm text-gray-700"><ShieldCheck size={20} className="shrink-0 text-green-700" aria-hidden="true" /><p>Acesso de administrador de plataforma confirmado pela API. {executionAllowed ? 'Prévia e gravação de vagas pendentes habilitadas.' : 'Prévia habilitada; execução desabilitada.'}</p></div>
         <p id="import-file-help" className="text-sm text-gray-600">Formatos: {capabilities.formats.map(value => value.toUpperCase()).join(', ')}. Até {Math.floor(capabilities.max_file_bytes / 1048576)} MiB e {capabilities.max_rows.toLocaleString('pt-BR')} linhas. O servidor também valida tamanho descomprimido, estrutura e segurança. Não envie candidatos, currículos, senhas ou tokens.</p>
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           <legend className="mb-2 text-sm font-semibold text-gray-900">Origem do documento</legend>
@@ -195,10 +269,10 @@ export default function AdminImportsContent({ client = defaultClient }) {
       {notice && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
 
       {preview && <div className="min-w-0 space-y-6">
-        <div><h2 ref={resultHeading} tabIndex={-1} className="text-xl font-bold text-gray-900 outline-offset-4">Resultado da prévia — nenhuma gravação</h2><p className="mt-1 break-all text-xs text-gray-600">Referência temporária: {preview.preview_id} · preview_only · BR · dry_run=true · execution_enabled=false</p></div>
+        <div><h2 ref={resultHeading} tabIndex={-1} className="text-xl font-bold text-gray-900 outline-offset-4">Resultado da prévia — nenhuma gravação</h2><p className="mt-1 break-all text-xs text-gray-600">Referência temporária: {preview.preview_id} · preview_only · BR · dry_run=true{executionAllowed ? ' · gravação disponível abaixo, após o plano' : ' · execution_enabled=false'}</p></div>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Object.entries(totalsLabels).map(([key, label]) => <div key={key} className="rounded-xl border bg-white p-3 sm:p-4"><dt className="text-xs font-medium text-gray-600">{label}</dt><dd className="mt-1 text-2xl font-bold text-gray-900">{preview.totals[key].toLocaleString('pt-BR')}</dd></div>)}</dl>
         <p className="text-sm text-gray-700">{preview.items.filter(item => item.action === 'review').length.toLocaleString('pt-BR')} itens com revisão pendente. Revisão não significa criação ou aprovação.</p>
-        <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><h3 className="font-semibold">Limitações desta análise</h3><p>{EXTERNAL_ID_LIMITATION}</p><ul className="list-disc space-y-1 pl-5">{preview.limitations.map((limitation, index) => <li key={index} className="break-words">{limitation}</li>)}</ul><p>Corrija os bloqueios e valide novamente. A referência não é um lote salvo e não pode ser usada para executar uma importação.</p></div>
+        <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><h3 className="font-semibold">Limitações desta análise</h3><p>{EXTERNAL_ID_LIMITATION}</p><ul className="list-disc space-y-1 pl-5">{preview.limitations.map((limitation, index) => <li key={index} className="break-words">{limitation}</li>)}</ul><p>{executionAllowed ? 'Corrija os bloqueios e valide novamente. Para gravar, use “Ver o que será gravado” abaixo; vagas com erro ou revisão são puladas.' : 'Corrija os bloqueios e valide novamente. A referência não é um lote salvo e não pode ser usada para executar uma importação.'}</p></div>
         <div className="space-y-4 rounded-xl border bg-white p-4">
           <h3 id="imports-filters-title" className="font-semibold">Itens e pendências</h3>
           <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-labelledby="imports-filters-title">
@@ -226,6 +300,48 @@ export default function AdminImportsContent({ client = defaultClient }) {
           <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2">Por página<select className={`${inputClass} w-auto`} value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1) }}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select></label><button type="button" className={buttonClass} disabled={pagination.page <= 1} onClick={() => setPage(pagination.page - 1)}>Anterior</button><button type="button" className={buttonClass} disabled={pagination.page >= pagination.pages} onClick={() => setPage(pagination.page + 1)}>Próxima</button></div>
         </div>
       </div>}
+
+      {executionAllowed && preview && <section aria-labelledby="import-exec-title" className="min-w-0 space-y-4 rounded-xl border-2 border-blue-200 bg-white p-4 sm:p-6" aria-busy={execBusy}>
+        <h2 id="import-exec-title" className="flex items-center gap-2 text-xl font-bold text-gray-900"><Database size={20} aria-hidden="true" />Gravar vagas pendentes</h2>
+        {!plan && !batchResult && <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={buttonClass} disabled={execBusy || busy} onClick={() => runExecution('plan')}><ListChecks size={18} aria-hidden="true" />{execBusy ? 'Calculando...' : 'Ver o que será gravado'}</button>
+          <p className="text-sm text-gray-600">Somente leitura: mostra quais vagas seriam criadas e quais seriam puladas, com o motivo.</p>
+        </div>}
+        {plan && <div className="space-y-3">
+          <p role="status" className="text-sm font-semibold text-gray-900">{plan.importable.toLocaleString('pt-BR')} vaga(s) serão criadas como pendentes · {plan.skipped.toLocaleString('pt-BR')} pulada(s) · limite {plan.max_jobs.toLocaleString('pt-BR')} por lote</p>
+          <div role="region" aria-label="Plano de gravação" tabIndex={0} className="max-h-96 min-w-0 overflow-auto rounded-lg border">
+            <table className="w-full min-w-[560px] text-left text-sm"><caption className="sr-only">Plano de gravação: vagas a criar e puladas com motivo.</caption>
+              <thead className="bg-gray-100 text-gray-700"><tr><th scope="col" className="w-20 p-2">Linha</th><th scope="col" className="p-2">Vaga</th><th scope="col" className="w-28 p-2">Resultado</th><th scope="col" className="p-2">Motivo</th></tr></thead>
+              <tbody>{plan.rows.map((row, index) => <tr key={`${row.line}-${index}`} className="border-t align-top"><td className="p-2">{row.line}</td><th scope="row" className="break-words p-2 font-normal">{row.label || 'Sem título'}</th><td className="p-2"><span className={`inline-block rounded px-2 py-1 text-xs font-semibold ${row.outcome === 'create' ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-700'}`}>{row.outcome === 'create' ? 'Criar' : 'Pular'}</span></td><td className="break-words p-2">{row.message}</td></tr>)}
+              {!plan.rows.length && <tr><td colSpan={4} className="p-4 text-center text-gray-600">Nenhuma vaga encontrada no documento.</td></tr>}</tbody>
+            </table>
+          </div>
+          {plan.importable > 0 ? <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+            <label className="flex cursor-pointer items-start gap-2"><input type="checkbox" checked={acknowledged} disabled={execBusy} onChange={event => setAcknowledged(event.target.checked)} className="mt-1" />Confirmo a criação de {plan.importable.toLocaleString('pt-BR')} vaga(s) como pendentes, a partir deste mesmo arquivo. Elas não serão publicadas automaticamente.</label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={`${buttonClass} border-blue-700 bg-blue-700 text-white hover:bg-blue-800`} disabled={!acknowledged || execBusy} onClick={() => runExecution('confirm', { previewId: plan.preview_id })}>{execBusy ? 'Gravando...' : 'Confirmar importação'}</button>
+              <button type="button" className={buttonClass} disabled={execBusy} onClick={resetExecution}>Cancelar</button>
+            </div>
+          </div> : <p className="text-sm text-gray-700">Não há vagas importáveis. Corrija os motivos acima e gere a prévia novamente.</p>}
+        </div>}
+        {batchResult && <div role="status" className="space-y-2 rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-950">
+          <p className="font-semibold">Lote #{batchResult.batch_id} gravado: {batchResult.created.toLocaleString('pt-BR')} vaga(s) criada(s) como pendentes; {batchResult.skipped.toLocaleString('pt-BR')} pulada(s).</p>
+          <p>Revise e publique em Admin → Vagas, filtro “Pendentes”. Se precisar, use “Desfazer” no histórico abaixo.</p>
+        </div>}
+        {execError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"><p className="font-semibold">Gravação não realizada</p><p className="mt-1">{execError.message}</p></div>}
+      </section>}
+
+      {executionAllowed && <section aria-labelledby="import-batches-title" className="min-w-0 space-y-3 rounded-xl border bg-white p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="import-batches-title" className="text-lg font-bold text-gray-900">Histórico de lotes</h2><button type="button" className={buttonClass} disabled={execBusy} onClick={loadBatches}>Atualizar</button></div>
+        {batchesError && <p role="alert" className="text-sm text-red-900">{batchesError.message}</p>}
+        {revertNotice && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{revertNotice}</p>}
+        {!batches.length && !batchesError && <p className="text-sm text-gray-600">Nenhum lote gravado ainda.</p>}
+        {batches.length > 0 && <ul className="divide-y rounded-lg border">{batches.map(batch => <li key={batch.batch_id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+          <div className="min-w-0"><p className="font-semibold">Lote #{batch.batch_id} · {batch.status === 'applied' ? 'Gravado' : 'Desfeito'}</p><p className="text-gray-600">{batch.created.toLocaleString('pt-BR')} criada(s) · {batch.skipped.toLocaleString('pt-BR')} pulada(s){batch.created_at ? ` · ${batch.created_at.slice(0, 16).replace('T', ' ')} UTC` : ''}</p></div>
+          {batch.status === 'applied' && (revertTarget === batch.batch_id ? <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-gray-700">Arquiva as vagas ainda pendentes; publicadas ficam.</span><button type="button" className={`${buttonClass} border-red-700 text-red-800`} disabled={execBusy} onClick={() => revertBatch(batch.batch_id)}>Confirmar desfazer</button><button type="button" className={buttonClass} disabled={execBusy} onClick={() => setRevertTarget(null)}>Manter</button></div>
+            : <button type="button" className={buttonClass} disabled={execBusy} onClick={() => { setRevertNotice(''); setRevertTarget(batch.batch_id) }}><Undo2 size={16} aria-hidden="true" />Desfazer</button>)}
+        </li>)}</ul>}
+      </section>}
     </section>
   )
 }

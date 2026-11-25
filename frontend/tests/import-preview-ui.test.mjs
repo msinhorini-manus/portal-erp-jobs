@@ -229,3 +229,66 @@ test('App route remains protected and real Admin layout responsiveness is scoped
   assert.match(layout, /aria-controls="imports-admin-navigation"/)
   assert.doesNotMatch(source, /dangerouslySetInnerHTML|localStorage\.setItem|\/confirm/)
 })
+const execPid = 'jipreview_' + 'b'.repeat(32)
+const execPlan = { preview_id: execPid, country_code: 'BR', importable: 1, skipped: 1, max_jobs: 200, rows: [
+  { line: 2, label: 'Analista', outcome: 'create', reason: 'ready', message: 'x' },
+  { line: 3, label: 'Sem chave', outcome: 'skip', reason: 'missing_source_key', message: 'x' }] }
+const execBatch = { batch_id: 5, preview_id: execPid, status: 'applied', created: 1, skipped: 1, created_at: '2026-11-25T05:00:00Z', reverted_at: null }
+test('stage 2 panel is absent with the flag off and gated by plan, acknowledgement and single dispatch when on', async () => {
+  const calls = []
+  const client = {
+    capabilities: async () => ({ ...capabilitiesFixture, execution_enabled: true }),
+    preview: async () => validateImportPreview(previewFixture()),
+    plan: async () => { calls.push('plan'); return execPlan },
+    confirm: async args => { calls.push(`confirm:${args.previewId}`); await settle(); return { ...execBatch, rows: execPlan.rows.map((row, i) => i ? row : { ...row, job_id: 9 }) } },
+    batches: async () => { calls.push('batches'); return [execBatch] },
+    revert: async ({ batchId }) => { calls.push(`revert:${batchId}`); return { ...execBatch, status: 'reverted', reverted_at: '2026-11-25T05:10:00Z', archived: 1, kept_published: 0 } },
+  }
+  const app = await authorizedMachine(client)
+  try {
+    let tree = app.render()
+    assert.equal(button(tree, 'Ver o que será gravado'), undefined) // needs a preview first
+    app.render().props // no-op render keeps hook order stable
+    find(tree, node => node.type === 'input' && node.props.type === 'file').props.onChange({ target: { files: [new File(['{}'], 'a.json')] } })
+    tree = app.render()
+    await button(tree, 'Validar prévia').props.onClick()
+    tree = app.render()
+    const planButton = button(tree, 'Ver o que será gravado')
+    assert.ok(planButton)
+    assert.equal(button(tree, 'Confirmar importação'), undefined) // no confirm before the plan
+    await planButton.props.onClick()
+    tree = app.render()
+    assert.match(renderToStaticMarkup(tree), /1 vaga\(s\) serão criadas como pendentes/)
+    const confirm = button(tree, 'Confirmar importação')
+    assert.equal(confirm.props.disabled, true) // acknowledgement required
+    find(tree, node => node.type === 'input' && node.props.type === 'checkbox').props.onChange({ target: { checked: true } })
+    tree = app.render()
+    const enabled = button(tree, 'Confirmar importação')
+    assert.equal(enabled.props.disabled, false)
+    const first = enabled.props.onClick()
+    enabled.props.onClick() // same-tick second click must not dispatch
+    await first
+    assert.deepEqual(calls.filter(call => call.startsWith('confirm')), [`confirm:${execPid}`])
+    tree = app.render()
+    assert.match(renderToStaticMarkup(tree), /Lote #5 gravado/)
+    await button(tree, 'Desfazer').props.onClick()
+    tree = app.render()
+    assert.equal(calls.some(call => call.startsWith('revert')), false) // asks for confirmation first
+    await button(tree, 'Confirmar desfazer').props.onClick()
+    assert.deepEqual(calls.filter(call => call.startsWith('revert')), ['revert:5'])
+  } finally { app.close() }
+})
+test('with the server flag off no recording control exists and plan/confirm are never called', async () => {
+  const calls = []
+  const app = await authorizedMachine({ capabilities: async () => capabilitiesFixture, preview: async () => validateImportPreview(previewFixture()), plan: async () => calls.push('plan'), confirm: async () => calls.push('confirm'), batches: async () => calls.push('batches') })
+  try {
+    let tree = app.render()
+    find(tree, node => node.type === 'input' && node.props.type === 'file').props.onChange({ target: { files: [new File(['{}'], 'a.json')] } })
+    tree = app.render()
+    await button(tree, 'Validar prévia').props.onClick()
+    tree = app.render()
+    assert.equal(button(tree, 'Ver o que será gravado'), undefined)
+    assert.equal(button(tree, 'Confirmar importação').props.disabled, true)
+    assert.deepEqual(calls, [])
+  } finally { app.close() }
+})

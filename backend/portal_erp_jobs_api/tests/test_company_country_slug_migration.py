@@ -18,6 +18,12 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
     seed = fixtures.CompanyUrlMigrationTests.seed
     snapshot = fixtures.CompanyUrlMigrationTests.snapshot
     constraints = fixtures.CompanyUrlMigrationTests.constraints
+    def check_at_head(self):
+        """Metadata parity requires head; revision-12 assertions stay frozen at 20261111_12."""
+        self.alembic("upgrade", "head")
+        result = self.alembic("check")
+        self.alembic("downgrade", "20261111_12")
+        return result
 
     def setUp(self):
         fixtures.CompanyUrlMigrationTests.setUp(self)
@@ -53,7 +59,7 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
         self.extra_company(518, name="Fresh Brand", slug=None)
         before = self.previous_snapshot()
         old_constraints = self.constraints()
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.assertEqual(self.sql("SELECT version_num FROM alembic_version"), [("20261111_12",)])
         self.assertEqual(self.previous_snapshot(), before)
         constraints = self.constraints()
@@ -67,22 +73,22 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
         self.assertEqual(self.sql("SELECT public_company_slug,public_title_slug FROM jobs WHERE id=601"), [("historic-job-brand", "historic-job-title")])
         self.assertEqual(self.sql("PRAGMA foreign_key_check"), [])
         self.assertEqual({row[0] for row in self.sql("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'company_slug_%'")}, set(SQLITE_TRIGGERS))
-        self.assertIn("No new upgrade operations detected", self.alembic("check").stdout)
+        self.assertIn("No new upgrade operations detected", self.check_at_head().stdout)
 
     def test_upgrade_downgrade_roundtrip_preserves_all_previous_schema_and_allocated_slugs(self):
         before, constraints = self.previous_snapshot(), self.constraints()
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         allocated = self.sql("SELECT id,public_profile_slug FROM company_sites ORDER BY id")
-        self.alembic("check")
+        self.check_at_head()
         self.alembic("downgrade", "20261111_11")
         self.assertEqual(self.previous_snapshot(), before)
         self.assertEqual(self.constraints(), constraints)
         self.assertEqual(self.sql("SELECT id,public_profile_slug FROM company_sites ORDER BY id"), allocated)
         self.assertEqual(self.sql("SELECT name FROM sqlite_master WHERE name LIKE 'company_slug_%'"), [])
         self.assertEqual(self.sql("PRAGMA foreign_key_check"), [])
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.assertEqual(self.sql("SELECT id,public_profile_slug FROM company_sites ORDER BY id"), allocated)
-        self.alembic("check")
+        self.check_at_head()
         self.alembic("downgrade", "20261110_09")
         # Revision10 snapshots intentionally disappear below revision10; every
         # earlier job column and all other old rows still survive byte-for-byte.
@@ -94,7 +100,7 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
 
     def test_raw_writes_uniqueness_snapshot_membership_country_reservation_and_replace_bypass(self):
         self.extra_company(510)
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.extra_company(511, name="Other", slug=None, site="BR2")
         self.extra_company(512, name="Mexico", slug="megasoft", site="MX")
         self.assertEqual(self.profile(512), "megasoft")
@@ -126,7 +132,7 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
 
     def test_hard_delete_preserves_nullable_tombstone_and_cannot_claim_even_with_replace(self):
         self.extra_company(510)
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.sql("DELETE FROM company_sites WHERE company_id=510")
         self.sql("DELETE FROM companies WHERE id=510")
         self.assertEqual(self.sql("SELECT company_id FROM company_slug_reservations WHERE country_code='BR' AND slug='megasoft'"), [(None,)])
@@ -142,7 +148,7 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
 
     def test_revision11_old_orm_insert_unique_name_is_reserved_without_new_code(self):
         """An isolated legacy mapping copies revision11's before_insert hook."""
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         module_path = ROOT / "migrations/versions/20261111_11_add_public_company_profile_slugs.py"
         spec = importlib.util.spec_from_file_location("legacy_slug_v11", module_path)
         legacy = importlib.util.module_from_spec(spec)
@@ -198,12 +204,12 @@ class CompanyCountrySlugMigrationTests(unittest.TestCase):
                 connection.execute("INSERT INTO companies(id,user_id,company_name) VALUES(?,?,'Chunk Brand')", (identity, identity))
                 connection.execute("INSERT INTO company_sites(company_id,site_id,status,public_profile_slug) VALUES(?,?,'pending','chunk-brand')", (identity, self.site_ids["BR"]))
         before = self.previous_snapshot()
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         slugs = self.sql("SELECT public_profile_slug FROM company_sites WHERE company_id>=2000 ORDER BY id")
         self.assertEqual(len(set(slugs)), 507)
         self.assertEqual(slugs[:3], [("chunk-brand",), ("chunk-brand-a",), ("chunk-brand-b",)])
         self.assertEqual(self.previous_snapshot(), before)
-        self.alembic("check")
+        self.check_at_head()
 
 
 if __name__ == "__main__":

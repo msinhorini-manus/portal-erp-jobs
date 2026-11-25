@@ -36,6 +36,13 @@ class JobUrlMigrationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
 
+    def check_at_head(self):
+        """Metadata parity requires head; revision-12 assertions stay frozen at 20261111_12."""
+        self.alembic("upgrade", "head")
+        result = self.alembic("check")
+        self.alembic("downgrade", "20261111_12")
+        return result
+
     def sql(self, statement, parameters=()):
         with sqlite3.connect(self.path) as connection:
             connection.execute("PRAGMA foreign_keys=ON")
@@ -118,7 +125,7 @@ class JobUrlMigrationTests(unittest.TestCase):
         before, constraints = self.snapshot(), self.constraints()
         self.alembic("upgrade", "20261111_10")
         self.assertEqual(self.sql("SELECT version_num FROM alembic_version"), [("20261111_10",)])
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.assertEqual(self.sql("SELECT version_num FROM alembic_version"), [("20261111_12",)])
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.constraints(), constraints)
@@ -134,19 +141,19 @@ class JobUrlMigrationTests(unittest.TestCase):
         for name in SLUG_COLUMNS:
             self.assertEqual(columns[name][2], "VARCHAR(140)")
             self.assertEqual(columns[name][3], 0)
-        result = self.alembic("check")
+        result = self.check_at_head()
         self.assertIn("No new upgrade operations detected", result.stdout)
         self.alembic("downgrade", "20261110_09")
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.constraints(), constraints)
         self.assertEqual(self.sql("PRAGMA foreign_key_check"), [])
         self.assertFalse(SLUG_COLUMNS.intersection(row[1] for row in self.sql("PRAGMA table_info(jobs)")))
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.assertEqual(self.snapshot(), before)
-        self.alembic("check")
+        self.check_at_head()
 
     def test_idempotent_core_backfill_preserves_nonnull_snapshots_and_timestamp(self):
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         snapshots = self.sql("SELECT id,public_company_slug,public_title_slug FROM jobs ORDER BY id")
         self.sql("UPDATE jobs SET title='Edited after snapshot' WHERE id=601")
         self.sql("UPDATE company_sites SET display_name='Renamed after snapshot' WHERE company_id=401")
@@ -165,7 +172,7 @@ class JobUrlMigrationTests(unittest.TestCase):
         self.assertEqual(self.sql("SELECT DISTINCT updated_at FROM jobs"), [("2026-10-02",)])
 
     def test_legacy_sql_writers_work_without_restoring_database_after_code_rollback(self):
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.sql("INSERT INTO jobs(id,company_id,site_id,title,description,status,is_featured) VALUES(607,401,?,'Rollback writer','Fixture','active',0)", (self.site_ids["BR"],))
         self.assertEqual(self.sql("SELECT public_company_slug,public_title_slug FROM jobs WHERE id=607"), [(None, None)])
         self.assertEqual(self.sql("PRAGMA foreign_key_check"), [])
@@ -178,7 +185,7 @@ class JobUrlMigrationTests(unittest.TestCase):
             connection.executemany("INSERT INTO jobs(id,company_id,site_id,title,description,status,is_featured) VALUES(?,401,?,'Chunk_Title','Fixture','active',0)",
                                    [(job_id, self.site_ids["BR"]) for job_id in range(1000, 1507)])
         before = self.snapshot()
-        self.alembic("upgrade", "head")
+        self.alembic("upgrade", "20261111_12")
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.sql("SELECT count(*) FROM jobs WHERE public_company_slug IS NULL OR public_title_slug IS NULL"), [(0,)])
         self.assertEqual(self.sql("SELECT public_title_slug FROM jobs WHERE id=1506"), [("chunk-title",)])

@@ -25,8 +25,11 @@ from .site import Site, SiteDomain, SiteLocale
 from .session_family import SessionFamily
 from .company_team import CompanyInvitation, CompanyInvitationStatus, CompanyAuditEvent
 from .legal_acceptance import LegalAcceptance
+from .import_batch import ImportBatch, ImportJobSource
 
 __all__ = [
+    'ImportBatch',
+    'ImportJobSource',
     'User',
     'Candidate',
     'CandidateSite',

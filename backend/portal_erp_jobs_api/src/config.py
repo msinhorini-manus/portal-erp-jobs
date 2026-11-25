@@ -74,6 +74,10 @@ class Config:
     IMPORT_PREVIEW_AGENT_TOKEN_SHA256 = os.getenv("IMPORT_PREVIEW_AGENT_TOKEN_SHA256", "").strip()
     IMPORT_PREVIEW_REQUEST_RATE_LIMIT = 60
     IMPORT_PREVIEW_UPLOAD_RATE_LIMIT = 6
+    # Stage 2: writes only pending jobs for existing approved companies. Off by default.
+    IMPORT_EXECUTION_ENABLED = os.getenv("IMPORT_EXECUTION_ENABLED", "false").strip().lower() == "true"
+    IMPORT_EXECUTION_MAX_JOBS = 200
+    IMPORT_EXECUTION_RATE_LIMIT = 6
 
     CORS_ORIGINS = _csv_env(
         "CORS_ORIGINS",

@@ -1,4 +1,4 @@
-"""BR-only stateless preview API. Confirmation is platform-Admin-only, 501.
+"""BR-only preview API plus Stage 2 execution (platform Admin only, flag-gated).
 
 Agent token is server-configured SHA256 only; no issuance, storage or JWT reuse.
 Process-local request limits match the current single-worker limiter topology;
@@ -14,6 +14,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from flask_jwt_extended import get_jwt
 from flask_jwt_extended.exceptions import JWTExtendedException
 from jwt.exceptions import PyJWTError
+from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
 from src.config import db
@@ -41,12 +42,17 @@ ERROR_MESSAGES = {
     422: 'Arquivo não atende à validação estrutural ou de consistência.',
     429: 'Limite de requisições atingido. Tente novamente mais tarde.',
     500: 'Não foi possível analisar a prévia com segurança.',
+    409: 'A prévia mudou ou o lote já foi desfeito; valide novamente.',
     501: 'Gravação ainda não habilitada nesta etapa.',
 }
 
 
 def _error(code, status):
     return jsonify({'error': ERROR_MESSAGES[status], 'code': code}), status
+
+
+def execution_enabled():
+    return current_app.config.get('IMPORT_EXECUTION_ENABLED') is True
 
 
 def agent_configured():
@@ -103,7 +109,7 @@ def init_import_preview_guards(app):
             regional_error = _header_site_preflight()
             if regional_error:
                 return regional_error
-            @_authorized(allow_agent=request.path != PREFIX + '/confirm')
+            @_authorized(allow_agent=not _admin_only_path(request.path))
             def credential_probe():
                 g.import_credential_preflight = True
                 g.import_authorized_site_id = get_current_site().id
@@ -145,6 +151,10 @@ def init_import_preview_guards(app):
                 response.set_data(current_app.json.dumps({'error': ERROR_MESSAGES.get(status, ERROR_MESSAGES[500]), 'code': code}))
                 response.content_type = 'application/json'
         return response
+
+
+def _admin_only_path(path):
+    return path in (PREFIX + '/confirm', PREFIX + '/plan', PREFIX + '/batches') or path.startswith(PREFIX + '/batches/')
 
 
 def _header_site_preflight():
@@ -226,11 +236,49 @@ def _authorized(*, allow_agent=True):
 @_authorized()
 def capabilities():
     return jsonify({
-        'country_code': 'BR', 'preview_enabled': True, 'execution_enabled': False,
+        'country_code': 'BR', 'preview_enabled': True, 'execution_enabled': execution_enabled(),
         'agent_preview_configured': agent_configured(), 'actor': g.import_actor,
         'max_file_bytes': MAX_FILE_BYTES, 'max_rows': MAX_ROWS,
         'formats': ['json', 'csv', 'zip'],
     })
+
+
+def _read_document():
+    """Return (data, format_name, parsed) for JSON body or one multipart file."""
+    from src.services.import_preview_files import parse_input
+    if request.is_json:
+        data = request.get_data(cache=True)
+        return data, 'json', parse_input(data, 'json', json_document=g.import_json_document)
+    if request.mimetype == 'multipart/form-data':
+        allowed_form = {'preview_id'} if request.path == PREFIX + '/confirm' else set()
+        if set(request.files) != {'file'} or len(request.files.getlist('file')) != 1 or not set(request.form) <= allowed_form:
+            raise ImportInputError('import_invalid_upload', 400)
+        upload = request.files['file']
+        format_name = PurePosixPath(upload.filename or '').suffix.lstrip('.').lower()
+        if format_name not in ('json', 'csv', 'zip'):
+            raise ImportInputError('import_unsupported_format', 400)
+        data = bounded_read(upload.stream)
+        return data, format_name, parse_input(data, format_name)
+    raise ImportInputError('import_unsupported_format', 400)
+
+
+def _guarded(handler):
+    try:
+        return handler()
+    except ImportInputError as error:
+        db.session.rollback()
+        return _error(error.code, error.status)
+    except RequestEntityTooLarge:
+        return _error('import_file_too_large', 413)
+    except BadRequest:
+        return _error('import_invalid_request', 400)
+    except IntegrityError:
+        db.session.rollback()
+        return _error('import_concurrent_conflict', 409)
+    except Exception:
+        # No traceback/request/PII logging. Writes are rolled back by the service.
+        db.session.rollback()
+        return _error('import_preview_unavailable', 500)
 
 
 @admin_imports_bp.route('/preview', methods=['POST'])
@@ -239,41 +287,87 @@ def preview():
     limited = _limited('imports-preview-upload', current_app.config.get('IMPORT_PREVIEW_UPLOAD_RATE_LIMIT', 6))
     if limited:
         return limited
-    try:
-        if request.is_json:
-            # Already credential-gated, prescanned and parsed exactly once.
-            data = request.get_data(cache=True)
-            format_name = 'json'
-        elif request.mimetype == 'multipart/form-data':
-            if set(request.files) != {'file'} or len(request.files.getlist('file')) != 1 or request.form:
-                return _error('import_invalid_upload', 400)
-            upload = request.files['file']
-            format_name = PurePosixPath(upload.filename or '').suffix.lstrip('.').lower()
-            if format_name not in ('json', 'csv', 'zip'):
-                return _error('import_unsupported_format', 400)
-            data = bounded_read(upload.stream)
-        else:
-            return _error('import_unsupported_format', 400)
-        # Parse/preflight before the scalar live reads; engine keeps one path.
-        from src.services.import_preview_files import parse_input
-        if request.is_json:
-            parsed = parse_input(data, format_name, json_document=g.import_json_document)
-        else:
-            parsed = parse_input(data, format_name)
+    def run():
+        data, format_name, parsed = _read_document()
         snapshot = identity_snapshot(get_current_site().id)
         return jsonify(build_preview(data, format_name, snapshot, parsed=parsed))
-    except ImportInputError as error:
-        return _error(error.code, error.status)
-    except RequestEntityTooLarge:
-        return _error('import_file_too_large', 413)
-    except BadRequest:
-        return _error('import_invalid_request', 400)
-    except Exception:
-        # No traceback/request/PII logging and no rollback/commit/audit action.
-        return _error('import_preview_unavailable', 500)
+    return _guarded(run)
+
+
+def _audit(action, target_type, target_id=None, *, details=None):
+    from src.routes.admin import _audit_admin
+    _audit_admin(action, target_type, target_id, details=details)
+
+
+def _execution_gate():
+    if not execution_enabled():
+        return _error('import_execution_not_implemented', 501)
+    return None
+
+
+@admin_imports_bp.route('/plan', methods=['POST'])
+@_authorized(allow_agent=False)
+def plan():
+    """Read-only: what confirm would create or skip for this document."""
+    gate = _execution_gate()
+    if gate:
+        return gate
+    limited = _limited('imports-preview-upload', current_app.config.get('IMPORT_PREVIEW_UPLOAD_RATE_LIMIT', 6))
+    if limited:
+        return limited
+    from src.services.import_execution import build_plan, plan_summary
+    def run():
+        data, format_name, parsed = _read_document()
+        with db.session.no_autoflush:
+            preview_dto, rows = build_plan(data, format_name, get_current_site(), parsed=parsed)
+        db.session.rollback()
+        return jsonify({'preview_id': preview_dto['preview_id'], 'country_code': 'BR',
+                        'max_jobs': current_app.config.get('IMPORT_EXECUTION_MAX_JOBS', 200), **plan_summary(rows)})
+    return _guarded(run)
 
 
 @admin_imports_bp.route('/confirm', methods=['POST'])
 @_authorized(allow_agent=False)
 def confirm():
-    return _error('import_execution_not_implemented', 501)
+    gate = _execution_gate()
+    if gate:
+        return gate
+    limited = _limited('imports-execution', current_app.config.get('IMPORT_EXECUTION_RATE_LIMIT', 6))
+    if limited:
+        return limited
+    from src.services.import_execution import execute
+    from src.routes.admin import _current_admin
+    def run():
+        expected = request.form.get('preview_id', '') if request.mimetype == 'multipart/form-data' else request.args.get('preview_id', '')
+        if not isinstance(expected, str) or not re.fullmatch(r'jipreview_[a-f0-9]{32}', expected):
+            raise ImportInputError('import_preview_required', 400)
+        data, format_name, parsed = _read_document()
+        result = execute(data, format_name, get_current_site(), _current_admin(), parsed=parsed,
+                         expected_preview_id=expected,
+                         max_jobs=current_app.config.get('IMPORT_EXECUTION_MAX_JOBS', 200), audit=_audit)
+        return jsonify(result), 201
+    return _guarded(run)
+
+
+@admin_imports_bp.route('/batches', methods=['GET'])
+@_authorized(allow_agent=False)
+def batches():
+    gate = _execution_gate()
+    if gate:
+        return gate
+    from src.services.import_execution import list_batches
+    return _guarded(lambda: jsonify({'batches': list_batches(get_current_site())}))
+
+
+@admin_imports_bp.route('/batches/<int:batch_id>/revert', methods=['POST'])
+@_authorized(allow_agent=False)
+def revert_batch(batch_id):
+    gate = _execution_gate()
+    if gate:
+        return gate
+    limited = _limited('imports-execution', current_app.config.get('IMPORT_EXECUTION_RATE_LIMIT', 6))
+    if limited:
+        return limited
+    from src.services.import_execution import revert
+    from src.routes.admin import _current_admin
+    return _guarded(lambda: jsonify(revert(batch_id, get_current_site(), _current_admin(), audit=_audit)))

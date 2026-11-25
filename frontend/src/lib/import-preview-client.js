@@ -17,6 +17,15 @@ const errorMessages = {
   422: 'O documento apresenta inconsistências estruturais. Corrija o arquivo antes de validar.',
   429: 'Limite de prévias atingido. Aguarde antes de tentar novamente.',
 }
+const executionErrorMessages = {
+  ...errorMessages,
+  403: 'Sem permissão. A gravação exige um administrador de plataforma (agentes não gravam).',
+  409: 'O arquivo mudou desde a prévia, o lote já foi desfeito ou outra gravação ocorreu ao mesmo tempo. Gere a prévia novamente.',
+  413: 'O lote excede o limite de vagas por importação. Divida o arquivo.',
+  422: 'Não há vagas importáveis neste arquivo. Veja os motivos no plano.',
+  429: 'Limite de gravações atingido. Aguarde antes de tentar novamente.',
+  501: 'A gravação não está habilitada no servidor.',
+}
 
 export class ImportPreviewError extends Error {
   constructor(message, code, status = 0) {
@@ -39,20 +48,81 @@ export function importDisplayText(value, maxLength = 300) {
 }
 
 export function validateImportCapabilities(data) {
-  if (!data || data.country_code !== 'BR' || typeof data.preview_enabled !== 'boolean' || data.execution_enabled !== false ||
+  if (!data || data.country_code !== 'BR' || typeof data.preview_enabled !== 'boolean' || typeof data.execution_enabled !== 'boolean' ||
       !['platform_admin', 'agent'].includes(data.actor) || typeof data.agent_preview_configured !== 'boolean' ||
       !Number.isSafeInteger(data.max_file_bytes) || data.max_file_bytes <= 0 || data.max_file_bytes > IMPORT_MAX_FILE_BYTES ||
       !Number.isSafeInteger(data.max_rows) || data.max_rows <= 0 || data.max_rows > IMPORT_MAX_ROWS ||
       !Array.isArray(data.formats) || !data.formats.length || data.formats.some(format => !IMPORT_FORMATS.includes(format))) throw invalidResponse()
   return {
-    country_code: 'BR', preview_enabled: data.preview_enabled, execution_enabled: false,
+    country_code: 'BR', preview_enabled: data.preview_enabled, execution_enabled: data.execution_enabled,
     actor: data.actor, agent_preview_configured: data.agent_preview_configured,
     max_file_bytes: data.max_file_bytes, max_rows: data.max_rows, formats: [...new Set(data.formats)],
   }
 }
 
 export function canAdminPreview(capabilities) {
-  return capabilities?.actor === 'platform_admin' && capabilities?.country_code === 'BR' && capabilities?.preview_enabled === true && capabilities?.execution_enabled === false
+  return capabilities?.actor === 'platform_admin' && capabilities?.country_code === 'BR' && capabilities?.preview_enabled === true
+}
+/** Stage 2: recording is only offered when the API itself reports the server flag on. */
+export function canAdminExecute(capabilities) {
+  return canAdminPreview(capabilities) && capabilities?.execution_enabled === true
+}
+export const IMPORT_PLAN_REASONS = Object.freeze({
+  ready: 'Será criada como vaga pendente.',
+  company_not_found: 'Empresa não encontrada no Brasil por CNPJ; nenhuma empresa é criada.',
+  company_identity_conflict: 'CNPJ e slug apontam para empresas diferentes.',
+  company_not_approved: 'Empresa existe, mas não está aprovada no Brasil.',
+  company_identity_missing: 'Informe o CNPJ da empresa já cadastrada (o slug, se enviado, deve coincidir).',
+  preview_error: 'A prévia apontou erro nesta vaga.',
+  missing_source_key: 'Informe fonte e id_fonte (ou link Gupy) para evitar duplicatas.',
+  already_imported: 'Já importada anteriormente (mesma fonte e id_fonte).',
+  duplicate_in_batch: 'Repetida no próprio arquivo; só a primeira será criada.',
+  invalid_job: 'Campos da vaga não passaram na validação do Jobs.',
+})
+const PREVIEW_ID = /^jipreview_[a-f0-9]{32}$/
+function validatePlanRows(rows) {
+  if (!Array.isArray(rows) || rows.length > IMPORT_MAX_ROWS) throw invalidResponse()
+  return rows.map(row => {
+    if (!row || !Number.isSafeInteger(row.line) || row.line < 0 || !['create', 'skip'].includes(row.outcome) ||
+        !Object.hasOwn(IMPORT_PLAN_REASONS, row.reason) || (row.outcome === 'create') !== (row.reason === 'ready')) throw invalidResponse()
+    // Message text comes from the fixed client dictionary, never from the server.
+    const out = { line: row.line, label: importDisplayText(row.label, 300), outcome: row.outcome, reason: row.reason, message: IMPORT_PLAN_REASONS[row.reason] }
+    if (row.job_id !== undefined) { if (!Number.isSafeInteger(row.job_id) || row.job_id <= 0) throw invalidResponse(); out.job_id = row.job_id }
+    return out
+  })
+}
+export function validateImportPlan(data) {
+  if (!data || data.country_code !== 'BR' || typeof data.preview_id !== 'string' || !PREVIEW_ID.test(data.preview_id) ||
+      !Number.isSafeInteger(data.importable) || data.importable < 0 || !Number.isSafeInteger(data.skipped) || data.skipped < 0 ||
+      !Number.isSafeInteger(data.max_jobs) || data.max_jobs <= 0) throw invalidResponse()
+  const rows = validatePlanRows(data.rows)
+  if (rows.filter(row => row.outcome === 'create').length !== data.importable || rows.length !== data.importable + data.skipped) throw invalidResponse()
+  return { preview_id: data.preview_id, country_code: 'BR', importable: data.importable, skipped: data.skipped, max_jobs: data.max_jobs, rows }
+}
+const BATCH_STATUS = ['applied', 'reverted']
+function validateBatchCore(data) {
+  if (!data || !Number.isSafeInteger(data.batch_id) || data.batch_id <= 0 || !BATCH_STATUS.includes(data.status) ||
+      typeof data.preview_id !== 'string' || !PREVIEW_ID.test(data.preview_id) ||
+      !Number.isSafeInteger(data.created) || data.created < 0 || !Number.isSafeInteger(data.skipped) || data.skipped < 0 ||
+      (data.created_at !== null && typeof data.created_at !== 'string') || (data.reverted_at !== null && typeof data.reverted_at !== 'string')) throw invalidResponse()
+  return { batch_id: data.batch_id, preview_id: data.preview_id, status: data.status, created: data.created, skipped: data.skipped,
+    created_at: importDisplayText(data.created_at || '', 40), reverted_at: importDisplayText(data.reverted_at || '', 40) }
+}
+export function validateImportBatchResult(data) {
+  const batch = validateBatchCore(data)
+  const rows = validatePlanRows(data.rows)
+  if (rows.filter(row => row.outcome === 'create').length !== batch.created) throw invalidResponse()
+  return { ...batch, rows }
+}
+export function validateImportBatchList(data) {
+  if (!data || !Array.isArray(data.batches) || data.batches.length > 100) throw invalidResponse()
+  return data.batches.map(validateBatchCore)
+}
+export function validateImportRevert(data) {
+  const batch = validateBatchCore(data)
+  if (batch.status !== 'reverted' || !Number.isSafeInteger(data.archived) || data.archived < 0 ||
+      !Number.isSafeInteger(data.kept_published) || data.kept_published < 0) throw invalidResponse()
+  return { ...batch, archived: data.archived, kept_published: data.kept_published }
 }
 
 export function validateImportPreview(data) {
@@ -119,7 +189,7 @@ function abortIfNeeded(signal) {
 
 /** No agent credential support. Backend remains the authority, never localStorage roles. */
 export function createImportPreviewClient({ fetcher = appFetch, getAdminToken = () => globalThis.localStorage?.getItem('authToken') } = {}) {
-  async function request(path, { signal, body, json = false } = {}) {
+  async function request(path, { signal, body, json = false, method, validate, messages = errorMessages } = {}) {
     abortIfNeeded(signal)
     let token
     try { token = getAdminToken() } catch { /* Unavailable browser storage is an unauthenticated session. */ }
@@ -129,7 +199,7 @@ export function createImportPreviewClient({ fetcher = appFetch, getAdminToken = 
     let response
     try {
       response = await fetcher(`/api/admin/importacoes/${path}`, {
-        method: body === undefined ? 'GET' : 'POST', headers, body, signal,
+        method: method || (body === undefined ? 'GET' : 'POST'), headers, body, signal,
         cache: 'no-store', credentials: 'omit', redirect: 'error',
       })
     } catch (error) {
@@ -139,17 +209,54 @@ export function createImportPreviewClient({ fetcher = appFetch, getAdminToken = 
     }
     abortIfNeeded(signal)
     // Do not render arbitrary server error strings, raw payload, private paths or tracebacks.
-    if (!response.ok) throw new ImportPreviewError(errorMessages[response.status] || 'A API não conseguiu analisar o documento. Tente novamente mais tarde.', `http_${response.status}`, response.status)
+    if (!response.ok) throw new ImportPreviewError(messages[response.status] || 'A API não conseguiu analisar o documento. Tente novamente mais tarde.', `http_${response.status}`, response.status)
     let data
     try { data = await response.json() } catch {
       abortIfNeeded(signal)
       throw invalidResponse()
     }
     abortIfNeeded(signal)
+    if (validate) return validate(data)
     return path === 'capabilities' ? validateImportCapabilities(data) : validateImportPreview(data)
+  }
+  function documentBody({ file, jsonText, capabilities, previewId }) {
+    if (file && jsonText !== undefined) throw new ImportPreviewError('Escolha apenas um arquivo ou o JSON colado.', 'ambiguous_input')
+    if (file) {
+      validateImportFile(file, capabilities)
+      const body = new FormData()
+      body.append('file', file)
+      if (previewId) body.append('preview_id', previewId)
+      return { body }
+    }
+    if (!capabilities.formats.includes('json')) throw new ImportPreviewError('JSON colado não está habilitado pela API.', 'unsupported_format')
+    validatePastedImportJson(jsonText, capabilities)
+    return { body: jsonText, json: true }
+  }
+  function requireExecution(capabilities) {
+    if (!canAdminExecute(capabilities)) throw new ImportPreviewError(executionErrorMessages[501], 'execution_disabled', 501)
   }
   return {
     capabilities: ({ signal } = {}) => request('capabilities', { signal }),
+    plan: ({ file, jsonText, capabilities, signal } = {}) => {
+      requireExecution(capabilities)
+      return request('plan', { signal, ...documentBody({ file, jsonText, capabilities }), validate: validateImportPlan, messages: executionErrorMessages })
+    },
+    confirm: ({ file, jsonText, capabilities, previewId, signal } = {}) => {
+      requireExecution(capabilities)
+      if (typeof previewId !== 'string' || !PREVIEW_ID.test(previewId)) throw new ImportPreviewError('Gere o plano antes de confirmar.', 'preview_required')
+      const doc = documentBody({ file, jsonText, capabilities, previewId })
+      const path = doc.json ? `confirm?preview_id=${encodeURIComponent(previewId)}` : 'confirm'
+      return request(path, { signal, ...doc, validate: validateImportBatchResult, messages: executionErrorMessages })
+    },
+    batches: ({ capabilities, signal } = {}) => {
+      requireExecution(capabilities)
+      return request('batches', { signal, validate: validateImportBatchList, messages: executionErrorMessages })
+    },
+    revert: ({ batchId, capabilities, signal } = {}) => {
+      requireExecution(capabilities)
+      if (!Number.isSafeInteger(batchId) || batchId <= 0) throw new ImportPreviewError('Lote inválido.', 'invalid_batch')
+      return request(`batches/${batchId}/revert`, { signal, method: 'POST', validate: validateImportRevert, messages: executionErrorMessages })
+    },
     preview: ({ file, jsonText, capabilities, signal } = {}) => {
       if (!canAdminPreview(capabilities)) throw new ImportPreviewError(errorMessages[403], 'access_denied', 403)
       if (file && jsonText !== undefined) throw new ImportPreviewError('Escolha apenas um arquivo ou o JSON colado.', 'ambiguous_input')
