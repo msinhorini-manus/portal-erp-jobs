@@ -1,10 +1,22 @@
 import { appFetch } from '@/lib/regional-runtime.js'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Briefcase, Search, Eye, Building2, MapPin, Calendar, ToggleLeft, ToggleRight, X, Users, Plus, Edit2, Trash2, Save, DollarSign, Clock } from 'lucide-react'
 import toast, { Toaster } from 'react-hot-toast'
 
+const STATUS_FILTERS = ['pending', 'active', 'inactive', 'archived', 'all']
+const PAGE_SIZES = [10, 25, 50, 100]
+
 export default function AdminJobsContent() {
+  const { t } = useTranslation()
   const [jobs, setJobs] = useState([])
+  const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState(25)
+  const [statusFilter, setStatusFilter] = useState('pending')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [pageInfo, setPageInfo] = useState({ total: 0, pages: 1 })
+  const [statusCounts, setStatusCounts] = useState({})
+  const requestSeq = useRef(0)
   const [companies, setCompanies] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -29,32 +41,53 @@ export default function AdminJobsContent() {
     salary_visible: true
   })
 
-  useEffect(() => {
-    loadJobs()
-    loadCompanies()
-  }, [])
-
-  const loadJobs = async () => {
+  const loadJobs = useCallback(async () => {
+    const seq = ++requestSeq.current
     try {
       const token = localStorage.getItem('authToken')
-      const response = await appFetch('/api/admin/jobs', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const params = new URLSearchParams({ page: String(page), per_page: String(perPage), status: statusFilter })
+      if (debouncedSearch) params.set('q', debouncedSearch)
+      const response = await appFetch(`/api/admin/jobs?${params.toString()}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       })
+      if (seq !== requestSeq.current) return
       if (response.ok) {
         const data = await response.json()
+        const pages = Math.max(1, data.pages || 1)
+        if (page > pages) {
+          setPage(pages)
+          return
+        }
         setJobs(data.jobs || [])
+        setPageInfo({ total: data.total || 0, pages })
+        setStatusCounts(data.status_counts || {})
       } else {
-        toast.error('Erro ao carregar vagas')
+        toast.error(t('adminJobsList.loadError'))
       }
     } catch (error) {
+      if (seq !== requestSeq.current) return
       console.error('Erro:', error)
-      toast.error('Erro ao conectar com o servidor')
+      toast.error(t('adminJobsList.loadError'))
     } finally {
-      setLoading(false)
+      if (seq === requestSeq.current) setLoading(false)
     }
-  }
+  }, [page, perPage, statusFilter, debouncedSearch, t])
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim())
+      setPage(1)
+    }, 350)
+    return () => clearTimeout(id)
+  }, [searchTerm])
+
+  useEffect(() => {
+    loadJobs()
+  }, [loadJobs])
+
+  useEffect(() => {
+    loadCompanies()
+  }, [])
 
   const loadCompanies = async () => {
     try {
@@ -162,7 +195,8 @@ export default function AdminJobsContent() {
         toast.success(currentStatus ? 'Vaga desativada' : 'Vaga ativada')
         loadJobs()
       } else {
-        toast.error('Erro ao atualizar status')
+        const err = await response.json().catch(() => ({}))
+        toast.error(err.error || 'Erro ao atualizar status')
       }
     } catch (error) {
       console.error('Erro:', error)
@@ -233,17 +267,12 @@ export default function AdminJobsContent() {
     }
   }
 
-  const filteredJobs = jobs.filter(job =>
-    job.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    job.company_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Carregando vagas...</p>
+          <p className="text-gray-600">{t('adminJobsList.loading')}</p>
         </div>
       </div>
     )
@@ -256,8 +285,8 @@ export default function AdminJobsContent() {
       {/* Header */}
       <div className="mb-8 flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Gestão de Vagas</h1>
-          <p className="text-gray-600">{jobs.length} vagas cadastradas</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('adminJobsList.title')}</h1>
+          <p className="text-gray-600">{t('adminJobsList.totalLine', { total: statusCounts.all ?? pageInfo.total })}</p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
@@ -274,12 +303,34 @@ export default function AdminJobsContent() {
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           <input
             type="text"
-            placeholder="Buscar por título ou empresa..."
+            placeholder={t('adminJobsList.search')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
           />
         </div>
+      </div>
+
+      {/* Status filter */}
+      <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label={t('adminJobsList.statusLabel')}>
+        {STATUS_FILTERS.map((key) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={statusFilter === key}
+            onClick={() => { setStatusFilter(key); setPage(1) }}
+            className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+              statusFilter === key
+                ? 'bg-[#F7941D] text-white border-[#F7941D]'
+                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            {t(`adminJobsList.${key}`)}
+            {key === 'all' && statusCounts.all != null ? ` (${statusCounts.all})` : ''}
+            {key === 'pending' && statusCounts.pending != null ? ` (${statusCounts.pending})` : ''}
+            {key === 'archived' && statusCounts.archived != null ? ` (${statusCounts.archived})` : ''}
+          </button>
+        ))}
       </div>
 
       {/* Jobs Table */}
@@ -296,15 +347,15 @@ export default function AdminJobsContent() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {filteredJobs.length === 0 ? (
+            {jobs.length === 0 ? (
               <tr>
                 <td colSpan="6" className="px-6 py-12 text-center text-gray-500">
                   <Briefcase className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                  <p>Nenhuma vaga encontrada</p>
+                  <p>{t('adminJobsList.none')}</p>
                 </td>
               </tr>
             ) : (
-              filteredJobs.map((job) => (
+              jobs.map((job) => (
                 <tr key={job.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
@@ -343,6 +394,7 @@ export default function AdminJobsContent() {
                   <td className="px-6 py-4">
                     <button
                       onClick={() => toggleJobStatus(job.id, job.is_active)}
+                      title={job.is_active ? t('adminJobsList.deactivate') : t('adminJobsList.activate')}
                       className={`flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                         job.is_active
                           ? 'bg-green-100 text-green-800 hover:bg-green-200'
@@ -352,12 +404,12 @@ export default function AdminJobsContent() {
                       {job.is_active ? (
                         <>
                           <ToggleRight className="w-4 h-4" />
-                          Ativa
+                          {t('adminJobsList.active')}
                         </>
                       ) : (
                         <>
                           <ToggleLeft className="w-4 h-4" />
-                          Inativa
+                          {job.status === 'pending' ? t('adminJobsList.pending') : job.status === 'archived' ? t('adminJobsList.archived') : t('adminJobsList.inactive')}
                         </>
                       )}
                     </button>
@@ -386,6 +438,42 @@ export default function AdminJobsContent() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination */}
+      <nav className="flex flex-wrap items-center justify-between gap-3 mt-4" aria-label="pagination">
+        <p className="text-sm text-gray-600">
+          {pageInfo.total === 0
+            ? t('adminJobsList.none')
+            : t('adminJobsList.range', { from: (page - 1) * perPage + 1, to: Math.min(page * perPage, pageInfo.total), total: pageInfo.total })}
+        </p>
+        <div className="flex items-center gap-3">
+          <label className="text-sm text-gray-600 flex items-center gap-2">
+            {t('adminJobsList.perPage')}
+            <select
+              value={perPage}
+              onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1) }}
+              className="border border-gray-300 rounded-lg px-2 py-1"
+            >
+              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:opacity-40 hover:bg-gray-50"
+          >
+            {t('adminJobsList.prev')}
+          </button>
+          <span className="text-sm text-gray-700">{t('adminJobsList.page', { page, pages: pageInfo.pages })}</span>
+          <button
+            onClick={() => setPage((p) => Math.min(pageInfo.pages, p + 1))}
+            disabled={page >= pageInfo.pages}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:opacity-40 hover:bg-gray-50"
+          >
+            {t('adminJobsList.next')}
+          </button>
+        </div>
+      </nav>
 
       {/* Modal de Criar Vaga */}
       {showCreateModal && (

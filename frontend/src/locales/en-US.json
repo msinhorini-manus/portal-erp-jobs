@@ -262,5 +262,30 @@
     "required_field": "Required field",
     "invalid_email": "Invalid email",
     "password_mismatch": "Passwords do not match"
+  },
+  "adminJobsList": {
+    "title": "Job Management",
+    "totalLine": "{{total}} jobs",
+    "range": "Showing {{from}}–{{to}} of {{total}}",
+    "page": "Page {{page}} of {{pages}}",
+    "prev": "Previous",
+    "next": "Next",
+    "perPage": "Per page",
+    "search": "Search by title or company...",
+    "none": "No jobs found",
+    "loading": "Loading jobs...",
+    "loadError": "Error loading jobs",
+    "all": "All",
+    "pending": "Pending",
+    "active": "Active",
+    "inactive": "Inactive",
+    "archived": "Archived",
+    "closed": "Closed",
+    "rejected": "Rejected",
+    "approved": "Approved",
+    "statusLabel": "Status",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "pendingHint": "Pending: review and activate to publish"
   }
 }

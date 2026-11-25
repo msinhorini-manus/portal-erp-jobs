@@ -262,5 +262,30 @@
     "required_field": "Campo obrigatório",
     "invalid_email": "E-mail inválido",
     "password_mismatch": "As senhas não coincidem"
+  },
+  "adminJobsList": {
+    "title": "Gestão de Vagas",
+    "totalLine": "{{total}} vagas",
+    "range": "Mostrando {{from}}–{{to}} de {{total}}",
+    "page": "Página {{page}} de {{pages}}",
+    "prev": "Anterior",
+    "next": "Próxima",
+    "perPage": "Por página",
+    "search": "Buscar por título ou empresa...",
+    "none": "Nenhuma vaga encontrada",
+    "loading": "Carregando vagas...",
+    "loadError": "Erro ao carregar vagas",
+    "all": "Todas",
+    "pending": "Pendentes",
+    "active": "Ativas",
+    "inactive": "Inativas",
+    "archived": "Arquivadas",
+    "closed": "Encerradas",
+    "rejected": "Rejeitadas",
+    "approved": "Aprovadas",
+    "statusLabel": "Status",
+    "activate": "Ativar",
+    "deactivate": "Desativar",
+    "pendingHint": "Pendente: revise e ative para publicar"
   }
 }

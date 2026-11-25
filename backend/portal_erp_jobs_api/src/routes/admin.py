@@ -4,6 +4,7 @@ Admin routes for Portal ERP Jobs
 import hashlib
 import ipaddress
 
+from sqlalchemy import func, or_
 from flask import Blueprint, current_app, g, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from functools import wraps
@@ -16,6 +17,7 @@ from src.models import (
 from src.regional_access import ensure_candidate_site, validate_session_site
 from src.regional_context import get_current_site
 from src.services.jobs import (
+    JOB_STATUSES,
     apply_job_fields,
     archive_job,
     desired_active,
@@ -470,29 +472,37 @@ def get_all_jobs():
         page, per_page, pagination_error = pagination_args()
         if pagination_error:
             return pagination_error
-        status = request.args.get('status', None)
-
-        query = Job.query.filter_by(site_id=get_current_site().id)
-
+        status = (request.args.get('status') or '').strip().lower() or None
+        search = (request.args.get('q') or '').strip()[:100]
+        if status and status not in ('all', 'active', 'inactive') and status not in JOB_STATUSES:
+            return jsonify({'error': 'Status inválido'}), 400
+        base = Job.query.filter_by(site_id=get_current_site().id)
+        if search:
+            base = base.join(Company, Company.id == Job.company_id).filter(or_(
+                text_contains(Job.title, search),
+                text_contains(Company.company_name, search),
+            ))
+        query = base
         if status == 'active':
-            query = query.filter_by(is_active=True)
+            query = query.filter(Job.is_active.is_(True))
         elif status == 'inactive':
-            query = query.filter_by(is_active=False)
-        elif status:
-            query = query.filter_by(status=status.strip().lower())
-
-        pagination = query.order_by(Job.created_at.desc()).paginate(
+            query = query.filter(Job.is_active.is_(False))
+        elif status and status != 'all':
+            query = query.filter(Job.status == status)
+        pagination = query.order_by(Job.created_at.desc(), Job.id.desc()).paginate(
             page=page, per_page=per_page, error_out=False
         )
-
+        counts = {'all': base.count()}
+        for key, count in base.with_entities(Job.status, func.count(Job.id)).group_by(Job.status).all():
+            counts[key or 'unknown'] = count
         return jsonify({
             'jobs': [job.to_dict() for job in pagination.items],
             'total': pagination.total,
             'pages': pagination.pages,
             'current_page': page,
             'per_page': per_page,
+            'status_counts': counts,
         }), 200
-
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
