@@ -214,6 +214,7 @@ class AdminAccessTests(unittest.TestCase):
                 'is_platform_admin': platform,
                 'can_approve_companies': approve,
                 'can_view_applications': name in ('platform', 'regional'),
+                'can_manage_company_access': name in ('platform', 'regional'),
             })
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
 

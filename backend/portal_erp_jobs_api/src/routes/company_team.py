@@ -90,9 +90,9 @@ def _active_owner_count(company_id: int) -> int:
     ).count()
 
 
-def _send_invitation(invitation: CompanyInvitation, raw_token: str, company_name: str, site) -> tuple[str, str]:
+def _send_invitation(invitation: CompanyInvitation, raw_token: str, company_name: str, site, *, manual_only=False) -> tuple[str, str]:
     invitation_url = f"{trusted_regional_base_url(site)}/empresa/convite/{quote(raw_token)}"
-    if configured_email_provider() is None or not email_transport_allows_sensitive_links():
+    if manual_only or configured_email_provider() is None or not email_transport_allows_sensitive_links():
         return "manual", invitation_url
     try:
         send_company_invitation_email(

@@ -45,6 +45,7 @@ from src.routes.applications import applications_bp
 from src.routes.resume import resume_bp
 from src.routes.admin import admin_bp
 from src.routes.admin_access import admin_access_bp
+from src.routes.admin_company_access import admin_company_access_bp
 from src.routes.admin_applications import admin_applications_bp
 from src.routes.admin_imports import admin_imports_bp, init_import_preview_guards
 from src.routes.admin_emails import admin_emails_bp
@@ -138,6 +139,7 @@ app.register_blueprint(applications_bp)
 app.register_blueprint(resume_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(admin_access_bp)
+app.register_blueprint(admin_company_access_bp)
 app.register_blueprint(admin_applications_bp)
 app.register_blueprint(admin_imports_bp)
 app.register_blueprint(admin_emails_bp)

@@ -18,6 +18,7 @@ class AdminPermission:
     MANAGE_CANDIDATES = 'manage_candidates'
     MANAGE_COMPANIES = 'manage_companies'
     APPROVE_COMPANIES = 'approve_companies'
+    MANAGE_COMPANY_ACCESS = 'manage_company_access'
 
     # Content Management
     MANAGE_JOBS = 'manage_jobs'
@@ -41,6 +42,7 @@ class AdminPermission:
 DEFAULT_PERMISSIONS = {
     AdminRole.SUPER_ADMIN: {
         AdminPermission.MANAGE_ADMINS: True,
+        AdminPermission.MANAGE_COMPANY_ACCESS: True,
         AdminPermission.MANAGE_USERS: True,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: True,
@@ -59,6 +61,7 @@ DEFAULT_PERMISSIONS = {
     },
     AdminRole.ADMIN: {
         AdminPermission.MANAGE_ADMINS: False,
+        AdminPermission.MANAGE_COMPANY_ACCESS: False,
         AdminPermission.MANAGE_USERS: True,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: True,
@@ -76,6 +79,7 @@ DEFAULT_PERMISSIONS = {
     },
     AdminRole.MODERATOR: {
         AdminPermission.MANAGE_ADMINS: False,
+        AdminPermission.MANAGE_COMPANY_ACCESS: False,
         AdminPermission.MANAGE_USERS: False,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: False,

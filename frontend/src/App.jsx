@@ -16,6 +16,7 @@ import CompanySearchPage from './pages/CompanySearchPage'
 import JobDetailPage from './pages/JobDetailPage'
 import CompanyRegisterPage from './pages/CompanyRegisterPage'
 import CompanyLoginPage from './pages/CompanyLoginPage'
+import CompanyInvitationPage from './pages/CompanyInvitationPage'
 import CompanyDashboardPage from './pages/CompanyDashboardPage'
 import PostJobPage from './pages/PostJobPage'
 import MyJobsPage from './pages/MyJobsPage'
@@ -87,6 +88,7 @@ function App() {
         <Routes>
           {/* Auth Routes - Sem layout */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/empresa/convite/:token" element={<CompanyInvitationPage />} />
           <Route path="/cadastro/candidato" element={<RegisterCandidatePage />} />
           <Route path="/cadastro/empresa" element={<RegisterCompanyPage />} />
           <Route path="/cadastro/empresa/sucesso" element={<RegisterCompanySuccessPage />} />
