@@ -56,6 +56,7 @@ import AdminAccessContent from './pages/admin/AdminAccessContent'
 import AdminImportsContent from './pages/admin/AdminImportsContent'
 import AdminEmailsContent from './pages/admin/AdminEmailsContent'
 import AdminApplicationsContent from './pages/admin/AdminApplicationsContent'
+import AdminViewAs from './pages/admin/AdminViewAs'
 
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage'
@@ -99,6 +100,9 @@ function App() {
 
           {/* Admin Routes - Com layout próprio */}
           <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          <Route path="/admin/visao/empresa/:id" element={<ProtectedRoute requiredType="admin"><AdminViewAs kind="company" /></ProtectedRoute>} />
+          <Route path="/admin/visao/candidato/:id" element={<ProtectedRoute requiredType="admin"><AdminViewAs kind="candidate" /></ProtectedRoute>} />
 
           {/* Admin Routes - Protegidas com AdminLayout */}
           <Route

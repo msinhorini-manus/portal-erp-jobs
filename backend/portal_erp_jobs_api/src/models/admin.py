@@ -19,6 +19,7 @@ class AdminPermission:
     MANAGE_COMPANIES = 'manage_companies'
     APPROVE_COMPANIES = 'approve_companies'
     MANAGE_COMPANY_ACCESS = 'manage_company_access'
+    VIEW_ACCOUNTS_AS = 'view_accounts_as'
 
     # Content Management
     MANAGE_JOBS = 'manage_jobs'
@@ -43,6 +44,7 @@ DEFAULT_PERMISSIONS = {
     AdminRole.SUPER_ADMIN: {
         AdminPermission.MANAGE_ADMINS: True,
         AdminPermission.MANAGE_COMPANY_ACCESS: True,
+        AdminPermission.VIEW_ACCOUNTS_AS: True,
         AdminPermission.MANAGE_USERS: True,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: True,
@@ -62,6 +64,7 @@ DEFAULT_PERMISSIONS = {
     AdminRole.ADMIN: {
         AdminPermission.MANAGE_ADMINS: False,
         AdminPermission.MANAGE_COMPANY_ACCESS: False,
+        AdminPermission.VIEW_ACCOUNTS_AS: False,
         AdminPermission.MANAGE_USERS: True,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: True,
@@ -80,6 +83,7 @@ DEFAULT_PERMISSIONS = {
     AdminRole.MODERATOR: {
         AdminPermission.MANAGE_ADMINS: False,
         AdminPermission.MANAGE_COMPANY_ACCESS: False,
+        AdminPermission.VIEW_ACCOUNTS_AS: False,
         AdminPermission.MANAGE_USERS: False,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: False,

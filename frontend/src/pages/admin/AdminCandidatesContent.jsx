@@ -3,8 +3,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Users, Search, Eye, Mail, Phone, MapPin, ToggleLeft, ToggleRight, X, Plus, Edit2, Trash2, Save, Briefcase, GraduationCap, Link as LinkIcon } from 'lucide-react'
 import toast, { Toaster } from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
+import '@/i18n.js'
 
 export default function AdminCandidatesContent() {
+  const { t } = useTranslation()
+  const [canViewAccountsAs, setCanViewAccountsAs] = useState(false)
   const [params] = useSearchParams()
   const [candidates, setCandidates] = useState([])
   const [loading, setLoading] = useState(true)
@@ -63,7 +67,7 @@ export default function AdminCandidatesContent() {
   useEffect(() => {
     const controller = new AbortController()
     appFetch('/api/admin/access-capabilities', { headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }, signal: controller.signal, cache: 'no-store' })
-      .then(async response => { if (response.ok) setPlatformAdmin(Boolean((await response.json()).is_platform_admin)) }).catch(() => {})
+      .then(async response => { if (response.ok) { const capability = await response.json(); setPlatformAdmin(Boolean(capability.is_platform_admin)); setCanViewAccountsAs(Boolean(capability.can_view_accounts_as)) } }).catch(() => {})
     return () => controller.abort()
   }, [])
 
@@ -760,6 +764,7 @@ export default function AdminCandidatesContent() {
                     >
                       Fechar
                     </button>
+                    {canViewAccountsAs && <Link to={`/admin/visao/candidato/${selectedCandidate.id}`} className="rounded-lg bg-[#1F3B47] px-4 py-2 text-sm font-medium text-white hover:bg-[#294e5c]">{t('adminViewAs.openCandidate')}</Link>}
                     {selectedCandidate.global_profile_editable && (
                       <button
                         onClick={() => setEditMode(true)}

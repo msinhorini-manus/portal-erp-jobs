@@ -187,6 +187,7 @@ def get_access_capabilities():
         'can_approve_companies': bool(admin.has_permission(AdminPermission.APPROVE_COMPANIES)),
         'can_view_applications': bool(admin.has_permission(AdminPermission.VIEW_APPLICATIONS)),
         'can_manage_company_access': bool(admin.has_permission(AdminPermission.MANAGE_COMPANY_ACCESS)),
+        'can_view_accounts_as': bool(admin.has_permission(AdminPermission.VIEW_ACCOUNTS_AS)),
         'can_manage_emails': bool(admin.has_permission(AdminPermission.MANAGE_EMAILS)),
         'can_edit_email_templates': bool(admin.has_permission(AdminPermission.EDIT_EMAIL_TEMPLATES)),
         'can_publish_email_templates': bool(admin.has_permission(AdminPermission.PUBLISH_EMAIL_TEMPLATES)),
