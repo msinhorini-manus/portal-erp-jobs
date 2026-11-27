@@ -1,6 +1,9 @@
 """Regional candidate profile, discovery and privacy routes."""
-from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from flask import Blueprint, current_app, jsonify, request, send_file
+from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from src.config import db
 from src.models.application import Application
@@ -13,6 +16,46 @@ from src.regional_context import get_current_site
 from src.services.jobs import optional_int_arg, pagination_args, text_contains
 
 candidates_bp = Blueprint("candidates", __name__, url_prefix="/api/candidates")
+
+
+def _company_applications(candidate_id, company_id, site_id):
+    return (Application.query.join(Job, Application.job_id == Job.id).filter(
+        Application.candidate_id == candidate_id,
+        Application.site_id == site_id,
+        Job.site_id == site_id,
+        Job.company_id == company_id,
+    ).order_by(Application.applied_at.desc(), Application.id.desc()))
+
+
+def _resume_file(candidate):
+    """Resolve only existing local files under uploads; never fetch remote URLs."""
+    raw = candidate.resume_url
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        url = urlsplit(raw)
+        if url.scheme or url.netloc or url.query or url.fragment:
+            return None
+        decoded = unquote(url.path)
+        if "\x00" in decoded or "\\" in decoded or ".." in Path(decoded).parts:
+            return None
+        root = Path(current_app.config.get("CANDIDATE_RESUME_UPLOAD_DIR") or
+                    Path(current_app.instance_path) / "uploads").resolve()
+        if decoded.startswith("/uploads/"):
+            path = root / decoded[len("/uploads/"):]
+        elif decoded.startswith("uploads/"):
+            path = root / decoded[len("uploads/"):]
+        else:
+            path = root / decoded
+        path = path.resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            return None
+        # Supported existing curriculum documents; attachment, never inline.
+        if path.suffix.lower() not in {".pdf", ".doc", ".docx"}:
+            return None
+        return path
+    except (OSError, ValueError):
+        return None
 
 
 def _optional_bool_arg(name):
@@ -222,27 +265,66 @@ def get_candidate_by_id(candidate_id):
             return jsonify({"error": "Candidato não encontrado"}), 404
         candidate, membership = result
 
-        has_application = (
-            db.session.query(Application.id)
-            .join(Job, Application.job_id == Job.id)
-            .filter(
-                Application.candidate_id == candidate.id,
-                Application.site_id == site.id,
-                Job.company_id == company.id,
-            )
-            .first()
-            is not None
-        )
+        applications = _company_applications(candidate.id, company.id, site.id).all()
+        has_application = bool(applications)
         if not membership.is_discoverable and not has_application:
             return jsonify({"error": "Este perfil é privado"}), 403
 
         if has_application:
             payload = candidate.to_dict(include_details=True, site_membership=membership)
+            payload.pop("resume_url", None)
+            for field in ("certifications", "projects", "languages"):
+                payload[field] = [item.to_dict() for item in getattr(candidate, field)]
             payload["email"] = candidate.user.email
+            payload["access_level"] = "applicant"
+            payload["has_resume_file"] = _resume_file(candidate) is not None
+            payload["company_applications"] = [{
+                "id": item.id, "job_id": item.job_id, "job_title": item.job.title,
+                "status": item.status,
+                "applied_at": item.applied_at.isoformat() if item.applied_at else None,
+            } for item in applications]
             return jsonify(payload), 200
-        return jsonify(_public_profile(candidate, membership, include_resume=True)), 200
+        payload = _public_profile(candidate, membership, include_resume=True)
+        payload["access_level"] = "discovery"
+        return jsonify(payload), 200
     except Exception:
         return jsonify({"error": "Não foi possível carregar o candidato"}), 500
+
+
+@candidates_bp.route("/<int:candidate_id>/resume-file", methods=["GET"])
+@jwt_required()
+def download_candidate_resume(candidate_id):
+    """Company applicant-only download, with existing company audit storage."""
+    from src.routes.company_team import _audit
+
+    try:
+        site = get_current_site()
+        company, _, _, error, status = get_company_access(
+            require_approved=True, permission="view_candidates")
+        if error:
+            return error, status
+        membership = CandidateSite.query.filter_by(
+            candidate_id=candidate_id, site_id=site.id, is_active=True).first()
+        if not membership:
+            return jsonify({"error": "Candidato não encontrado"}), 404
+        if _company_applications(candidate_id, company.id, site.id).first() is None:
+            return jsonify({"error": "Download não autorizado"}), 403
+        path = _resume_file(membership.candidate)
+        if path is None:
+            return jsonify({"error": "Arquivo de currículo não disponível"}), 404
+        response = send_file(path, as_attachment=True,
+                             download_name=f"curriculo-{candidate_id}{path.suffix.lower()}",
+                             conditional=False, etag=False, max_age=0)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        _audit(company.id, site.id, int(get_jwt_identity()),
+               "candidate_resume_downloaded", details={"candidate_id": candidate_id})
+        db.session.commit()
+        return response
+    except Exception:
+        db.session.rollback()
+        current_app.logger.error("candidate_resume_download_failed", extra={"candidate_id": candidate_id})
+        return jsonify({"error": "Não foi possível baixar o currículo"}), 500
 
 
 @candidates_bp.route("/<int:candidate_id>/profile", methods=["GET"])

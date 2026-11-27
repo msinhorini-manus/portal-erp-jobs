@@ -58,12 +58,22 @@ export type CompanyCandidate = {
   portfolio_url?: string
   expected_salary?: number
   salary_currency?: string
-  experiences?: unknown[]
-  educations?: unknown[]
+  access_level?: 'applicant' | 'discovery'
+  has_resume_file?: boolean
+  company_applications?: CandidateCompanyApplication[]
+  experiences?: CandidateExperience[]
+  educations?: CandidateEducation[]
   skills?: Array<string | { name?: string; skill_name?: string }>
-  certifications?: unknown[]
-  projects?: unknown[]
-  languages?: unknown[]
+  certifications?: CandidateCertification[]
+  projects?: CandidateProject[]
+  languages?: Array<{ id?: number; name: string; proficiency?: string }>
 }
+
+export type CandidateCompanyApplication = { id: number; job_id: number; job_title: string; status: string; applied_at?: string | null }
+type ResumeItem = { id?: number; description?: string | null }
+export type CandidateExperience = ResumeItem & { job_title: string; company_name: string; city?: string; state?: string; country?: string; start_date?: string | null; end_date?: string | null; is_current_job?: boolean }
+export type CandidateEducation = ResumeItem & { degree_name: string; major: string; institution_name: string; start_date?: string | null; completion_date?: string | null; grade?: string }
+export type CandidateCertification = ResumeItem & { name: string; issuing_organization: string; issue_date?: string | null; expiration_date?: string | null; credential_id?: string; credential_url?: string }
+export type CandidateProject = ResumeItem & { name: string; role?: string; technologies?: string; start_date?: string | null; end_date?: string | null; is_current?: boolean; project_url?: string; repository_url?: string }
 
 export type Paginated<T> = { total: number; pages: number; current_page: number; per_page: number } & T

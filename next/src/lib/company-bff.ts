@@ -284,7 +284,7 @@ export async function authenticatedCompanyLogoProxy(request: NextRequest) {
 export async function authenticatedCompanyProxy(
   request: NextRequest,
   backendPath: string,
-  options: { requireCsrf?: boolean; requireCompanyResponse?: boolean; clearOnSuccess?: boolean } = {},
+  options: { requireCsrf?: boolean; requireCompanyResponse?: boolean; clearOnSuccess?: boolean; resumeFile?: boolean } = {},
 ) {
   if (options.requireCsrf && !validateCompanyCsrf(request)) {
     return jsonResponse({ error: 'Validação CSRF inválida. Atualize a página e tente novamente.' }, 403)
@@ -304,7 +304,7 @@ export async function authenticatedCompanyProxy(
 
   let accessToken = request.cookies.get(COMPANY_ACCESS_COOKIE)?.value
   let rotated: Tokens | null = null
-  const execute = (token?: string) => callCompanyBackend(request, backendPath, { method, body }, token)
+  const execute = (token?: string) => callCompanyBackend(request, backendPath, { method, body, ...(options.resumeFile ? { redirect: 'error' as const } : {}) }, token)
   let backend = await execute(accessToken)
   if (backend.status === 401) {
     rotated = await refreshCompanySession(request)
@@ -313,6 +313,21 @@ export async function authenticatedCompanyProxy(
     backend = await execute(accessToken)
   }
 
+  if (options.resumeFile && backend.ok) {
+    // Only inert document attachments; never pass cookies, URLs or arbitrary headers.
+    const types = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream']
+    const type = (backend.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+    const disposition = backend.headers.get('content-disposition') || ''
+    const filename = disposition.match(/^attachment;\s*filename="?(curriculo-\d+\.(?:pdf|docx?))"?$/i)?.[1] || 'curriculo'
+    const response = new NextResponse(backend.body, { status: backend.status, headers: {
+      'Content-Type': types.includes(type) ? type : 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    } })
+    if (rotated) setCompanySessionCookies(response, rotated, request)
+    return response
+  }
   const payload = await parseBody(backend)
   if (options.requireCompanyResponse && backend.ok && payload.user_type !== 'company') {
     return clearCompanySessionCookies(jsonResponse({ error: 'Conta empresarial obrigatória.' }, 403), request)
@@ -324,6 +339,15 @@ export async function authenticatedCompanyProxy(
     clearCompanySessionCookies(response, request)
   }
   return response
+}
+
+export async function authenticatedCompanyResumeProxy(request: NextRequest, backendPath: string) {
+  if (request.method !== 'GET') return jsonResponse({ error: 'Método não permitido.' }, 405)
+  if (request.nextUrl.search || !/^\/candidates\/\d+\/resume-file$/.test(backendPath)) {
+    return jsonResponse({ error: 'Rota de currículo não permitida.' }, 400)
+  }
+  try { return await authenticatedCompanyProxy(request, backendPath, { resumeFile: true }) }
+  catch { return jsonResponse({ error: 'Serviço regional indisponível.' }, 503) }
 }
 
 export async function logoutCompanySession(request: NextRequest) {

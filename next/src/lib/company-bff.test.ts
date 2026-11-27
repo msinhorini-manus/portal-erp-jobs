@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
-import { COMPANY_ROUTES } from '../app/(regional)/[country]/bff/company/[...path]/route'
+import { COMPANY_ROUTES } from './company-bff-routes'
 import {
   authenticatedCompanyProxy,
   logoutCompanySession,
