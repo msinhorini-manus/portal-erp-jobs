@@ -74,7 +74,7 @@
     "title": "Candidaturas",
     "subtitle": "Consulta las candidaturas y su historial de estado en este sitio.",
     "siteTimezone": "Sitio {{site}} · Zona horaria: {{timezone}}",
-    "readonly": "Solo lectura. Aquí no puedes cambiar estados, enviar mensajes, exportar datos ni descargar currículos.",
+    "readonly": "Solo lectura. Aquí no puedes cambiar estados, enviar mensajes, exportar datos ni descargar currículums.",
     "loading": "Cargando…",
     "retry": "Intentar de nuevo",
     "filters": "Filtros de candidaturas",

@@ -2,10 +2,12 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { getT, messagesFor, type MessageKey } from '@/i18n'
 import { es } from '@/i18n/messages/es'
 import { en } from '@/i18n/messages/en'
 import { ptPT } from '@/i18n/messages/pt-PT'
+import { resumePath } from '@/lib/route-i18n'
 
 // Keep the real context/provider and server renderer; only state/effects are controlled
 // so every dashboard tab and asynchronous notification can be inspected without a DOM.
@@ -39,10 +41,11 @@ const sites = [
   { country_code: 'MX', locale: 'es-MX' },
   { country_code: 'US', locale: 'en-US' },
   { country_code: 'PT', locale: 'pt-PT' },
+  { country_code: 'CO', locale: 'es-CO' },
 ]
 const source = readFileSync(new URL('./candidate/CandidateDashboard.tsx', import.meta.url), 'utf8')
 const panelKeys = [...new Set([...source.matchAll(/t\('(cand\.[^']+)'/g)].map(match => match[1]))] as MessageKey[]
-const catalogs = { MX: es, US: en, PT: ptPT }
+const catalogs = { MX: es, US: en, PT: ptPT, CO: messagesFor({ country_code: 'CO', locale: 'es-CO' }) }
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const pt = getT(sites[0])
 const job = { id: 10, title: 'Engineer', is_company_hidden: true }
@@ -129,6 +132,7 @@ describe.each(sites)('candidate panel in %o', site => {
   it('translates resume sections and both privacy states', () => {
     seed('resume')
     assertTranslated(render(site).html, site, ['cand.resume.title', 'cand.resume.items', 'cand.resume.experiences', 'cand.resume.educations', 'cand.resume.skills', 'cand.resume.certifications', 'cand.resume.projects', 'cand.resume.languages', 'cand.resume.edit', 'cand.privacy.title', 'cand.privacy.description', 'cand.privacy.private'], { count: 6 })
+    expect(render(site).html).toContain(`href="${resumePath(site.country_code)}"`)
     seed('resume', { 3: { ...profile, site_membership: { is_discoverable: true } } })
     assertTranslated(render(site).html, site, ['cand.privacy.visible'])
   })
@@ -197,6 +201,18 @@ describe.each(sites)('candidate panel in %o', site => {
 })
 
 describe('Brazil remains unchanged', () => {
+  it('preserves byte-identical HTML of all four tabs captured from the original HEAD component', () => {
+    const baseline = {
+      jobs: '6da71277b9c41514d1b83b0cfbbc8aa95431461c4fe0ed603c9a1f112aef136a',
+      applications: '7280204d19182d4164e1ec6fdc9ea35ea775d1ca69d32b1cfda8afe5f8b9236a',
+      resume: '46f21d3d2c1a3f848fafec148cef7b7699d722de8d4c1617481d01e9c3f92a81',
+      profile: '02f3c372b9deac7e93a2059ae8348eab5e96f1ee69e54b2b0cef5f9be3e79559',
+    }
+    for (const [tab, hash] of Object.entries(baseline)) {
+      seed(tab)
+      expect(createHash('sha256').update(render().html).digest('hex'), tab).toBe(hash)
+    }
+  })
   it('preserves original Brazilian headings, messages, statuses and interpolations', () => {
     const text = ['Buscar vagas', 'Candidaturas', 'Currículo', 'Perfil', 'Vagas disponíveis', 'Buscar cargo, empresa ou cidade', '2 vagas encontradas', 'Empresa Confidencial', 'Local a definir', 'Detalhes', 'Candidatado', 'Candidatar-se']
     seed()

@@ -1,3 +1,4 @@
+import { resumePath } from '@/lib/resume-route.js'
 import { publicJobLink } from '@/lib/public-job-link.js'
 import { appFetch } from '@/lib/regional-runtime.js'
 import { useState, useEffect } from 'react';
@@ -647,7 +648,7 @@ export default function CandidateDashboardPage() {
               <h2 className="text-2xl font-bold text-gray-900">Meu Currículo</h2>
               {resume && (
                 <Link
-                  to="/candidato/curriculo"
+                  to={resumePath()}
                   className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition font-medium"
                 >
                   Editar Currículo
@@ -706,7 +707,7 @@ export default function CandidateDashboardPage() {
                   Use nosso construtor de currículos para criar um perfil completo e atrair mais empresas
                 </p>
                 <Link
-                  to="/candidato/curriculo"
+                  to={resumePath()}
                   className="inline-block px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition"
                 >
                   Ir para o Construtor de Currículo

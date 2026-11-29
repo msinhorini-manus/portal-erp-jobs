@@ -1,0 +1,41 @@
+{
+  "adminApplications": {
+    "readonly": "Solo lectura. Aquí no puede cambiar estados, enviar mensajes, exportar datos ni descargar hojas de vida."
+  },
+  "nav": {
+    "register_cv": "Registrar hoja de vida gratis"
+  },
+  "candidate": {
+    "resume": "Hoja de vida",
+    "build_resume": "Crear hoja de vida"
+  },
+  "adminViewAs": {
+    "hasResume": "Tiene hoja de vida",
+    "resumeStatus": "Estado de la hoja de vida",
+    "resumeHelp": "Indica una hoja de vida adjunta o estructurada registrada. El archivo, la URL y el contenido de la hoja de vida no son accesibles. La fecha disponible es la actualización del perfil, no una fecha específica de la hoja de vida."
+  },
+  "resume": {
+    "title": "Editor de hoja de vida",
+    "subtitle": "Cree su hoja de vida profesional en minutos",
+    "privacy": {
+      "public": "🌐 Pública",
+      "private": "🔒 Privada",
+      "makePrivate": "Haga clic para hacerla privada",
+      "makePublic": "Haga clic para hacerla pública"
+    },
+    "messages": {
+      "loadError": "No se pudo cargar la hoja de vida. Actualice la página e inténtelo de nuevo.",
+      "nowPublic": "Su hoja de vida ahora es pública en este sitio.",
+      "nowPrivate": "Su hoja de vida ahora es privada en este sitio.",
+      "deleteConfirm": "¿Eliminar {{label}} permanentemente de la hoja de vida?",
+      "saved": "¡Hoja de vida guardada y sincronizada correctamente!",
+      "saveError": "Error al guardar la hoja de vida. Revise los campos e inténtelo de nuevo."
+    },
+    "help": {
+      "email": "El correo electrónico se gestiona desde la cuenta y no se modifica en esta hoja de vida."
+    },
+    "pdf": {
+      "filename": "hoja-de-vida.pdf"
+    }
+  }
+}

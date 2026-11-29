@@ -29,7 +29,7 @@ export async function alternateLanguages(site: RegionalSite, path: string): Prom
   for (const other of [site, ...sites.filter(s => s.code !== site.code)]) {
     if (!other.is_active) continue
     let url: string
-    try { url = `${requireCanonicalOrigin(other)}${regionalizePath(other.url_prefix, localizeInternalPath(path, other.locale))}` } catch { continue }
+    try { url = `${requireCanonicalOrigin(other)}${regionalizePath(other.url_prefix, localizeInternalPath(path, other.locale, other.country_code))}` } catch { continue }
     if (!/^[a-z]{2,3}-[A-Za-z]{2}$/.test(other.locale) || languages[other.locale]) return undefined
     languages[other.locale] = url
   }
@@ -38,7 +38,7 @@ export async function alternateLanguages(site: RegionalSite, path: string): Prom
 export async function pageMetadata(metadata: Metadata, path: string, country: string, search?: Record<string, string | string[] | undefined>): Promise<Metadata> {
   const { site } = await getSiteContext(country)
   const translatable = isTranslatablePublicPath(path)
-  let route = regionalizePath(site.url_prefix, translatable ? localizeInternalPath(path, site.locale) : path)
+  let route = regionalizePath(site.url_prefix, translatable ? localizeInternalPath(path, site.locale, site.country_code) : path)
   // Search/filter permutations remain crawlable but aren't independently indexed.
   // Genuine pagination retains a self canonical and no campaign parameters.
   const page = Number(Array.isArray(search?.page) ? search?.page[0] : search?.page)

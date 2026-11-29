@@ -57,7 +57,7 @@ export async function proxy(request: NextRequest) {
       const companyResponse = await canonicalCompanyProxy(request.nextUrl.pathname, request.method, host, context)
       if (companyResponse) return companyResponse
       // Rotas públicas traduzidas: /mx/terminos -> pasta interna /mx/termos; /mx/termos -> 301 /mx/terminos.
-      const decision = decidePublicRoute(request.nextUrl.pathname.slice(prefix.length) || '/', context.site.locale)
+      const decision = decidePublicRoute(request.nextUrl.pathname.slice(prefix.length) || '/', context.site.locale, country)
       if (decision?.kind === 'redirect') {
         const url = new URL(`${prefix}${decision.publicPath}`, request.nextUrl.origin); url.search = request.nextUrl.search
         return NextResponse.redirect(url, 301)

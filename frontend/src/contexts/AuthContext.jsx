@@ -6,6 +6,7 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import { authAPI } from '@/services/api';
 import { appFetch, ADMIN_SESSION_EXPIRED, getRegionalRuntime, readCandidateCsrf, regionalHref } from '@/lib/regional-runtime.js';
 
+import { isResumeEditorPath } from '@/lib/resume-route.js';
 const AuthContext = createContext({});
 
 export function AuthProvider({ children }) {
@@ -55,8 +56,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const { basename } = getRegionalRuntime();
-    if (window.location.pathname !== `${basename}/candidato/curriculo`) return;
+    if (!isResumeEditorPath(window.location.pathname, getRegionalRuntime())) return;
     const controller = new AbortController();
     appFetch('/bff/auth/me', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
       .then(async response => {
@@ -369,7 +369,7 @@ export function AuthProvider({ children }) {
 
   // Logout
   const logout = async () => {
-    if (user?.user_type === 'candidate' && window.location.pathname.endsWith('/candidato/curriculo')) {
+    if (user?.user_type === 'candidate' && isResumeEditorPath(window.location.pathname, getRegionalRuntime())) {
       const response = await appFetch('/bff/auth/logout', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'X-CSRF-Token': readCandidateCsrf() },

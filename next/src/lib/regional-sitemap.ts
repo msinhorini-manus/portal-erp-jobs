@@ -33,7 +33,7 @@ export const xmlEscape = (value: string) => value.replace(/[<>&"']/g, char => ({
 export function regionalSitemapXml(site: RegionalSite, jobs: SitemapEntity[], companies: SitemapEntity[]) {
   const base = requireRegionalBaseUrl(site)
   const routes = ['', '/vagas', '/empresas', '/areas', '/tecnologias', '/salarios', '/conteudo', '/sobre', '/contato', '/privacidade', '/termos']
-  const urls = routes.map(route => ({ url: `${base}${localizeInternalPath(route || '/', site.locale) === '/' ? '' : localizeInternalPath(route, site.locale)}`, date: undefined as string | undefined }))
+  const urls = routes.map(route => ({ url: `${base}${localizeInternalPath(route || '/', site.locale, site.country_code) === '/' ? '' : localizeInternalPath(route, site.locale, site.country_code)}`, date: undefined as string | undefined }))
   for (const [entities, slug, filter] of [[jobs, '/vagas', publicJob], [companies, '/empresas', publicCompany]] as const) {
     for (const entity of entities.filter(filter)) {
       try { slug === '/vagas' ? canonicalJobId(entity.id) : canonicalCompanyId(entity.id) } catch { throw new Error('Invalid sitemap entity ID') }

@@ -14,6 +14,7 @@ const PROFICIENCY_MAPPING = Object.fromEntries(Object.entries(PROFICIENCY_LABELS
 
 export const getResumeLocale = (locale = 'pt-BR') => {
   if (locale === 'pt-PT') return 'pt-PT'
+  if (locale === 'es-CO') return 'es-CO'
   if (locale.startsWith('es-') || locale === 'es') return 'es-ES'
   if (locale.startsWith('en-') || locale === 'en') return 'en-US'
   return 'pt-BR'

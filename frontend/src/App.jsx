@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { resolveRegionalContext } from './lib/regional-context.js'
 import { setRegionalRuntime } from './lib/regional-runtime.js'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { resumePath, resumeCountry, legacyResumeRedirect } from './lib/resume-route.js'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import './App.css'
 import { AuthProvider } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -84,6 +85,8 @@ function App() {
   }, [])
   if (contextError) return <div role="alert" className="p-8 text-red-800">{contextError}</div>
   if (!regional) return <div role="status" className="p-8 text-gray-600">Validando região...</div>
+  const country = resumeCountry(regional)
+  const oldResumeTarget = legacyResumeRedirect(country)
   return (
     <AuthProvider>
       <Router basename={regional.basename || '/'}>
@@ -237,13 +240,14 @@ function App() {
               }
             />
             <Route
-              path="/candidato/curriculo"
+              path={resumePath(country)}
               element={
                 <ProtectedRoute requiredType="candidate">
                   <ResumeBuilderPage />
                 </ProtectedRoute>
               }
             />
+            {oldResumeTarget && <Route path="/candidato/curriculo" element={<Navigate to={oldResumeTarget} replace />} />}
           </Route>
         </Routes>
       </Router>

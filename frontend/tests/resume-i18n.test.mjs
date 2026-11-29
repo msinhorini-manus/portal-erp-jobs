@@ -6,13 +6,15 @@ import vm from 'node:vm'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import i18next from 'i18next'
+import { mergeLocale } from '../src/lib/locale-overrides.js'
 
 const require = createRequire(import.meta.url)
 // Reuse Vite's installed dependency; no installation or application build.
 const viteRequire = createRequire(require.resolve('vite/package.json'))
 const { transformSync } = viteRequire('esbuild')
-const locales = ['pt-BR', 'pt-PT', 'es-ES', 'en-US']
+const locales = ['pt-BR', 'pt-PT', 'es-ES', 'en-US', 'es-CO']
 const dictionaries = Object.fromEntries(locales.map(locale => [locale, JSON.parse(readFileSync(new URL(`../src/locales/${locale}.json`, import.meta.url), 'utf8'))]))
+dictionaries['es-CO'] = mergeLocale(dictionaries['es-ES'], dictionaries['es-CO'])
 const flatten = (object, prefix = '') => Object.fromEntries(Object.entries(object).flatMap(([key, value]) => typeof value === 'object' && value !== null ? Object.entries(flatten(value, `${prefix}${key}.`)) : [[`${prefix}${key}`, value]]))
 const dictionariesFlat = Object.fromEntries(locales.map(locale => [locale, flatten(dictionaries[locale].resume)]))
 const pageSource = readFileSync(new URL('../src/pages/ResumeBuilderPage.jsx', import.meta.url), 'utf8')
@@ -113,7 +115,7 @@ const elements = node => !node ? [] : Array.isArray(node) ? node.flatMap(element
 const text = node => !node ? '' : Array.isArray(node) ? node.map(text).join('') : typeof node === 'object' && node.props ? text(node.props.children) : String(node)
 const sections = ['personal', 'summary', 'experiences', 'education', 'skills', 'certifications', 'projects', 'languages']
 
-test('all four resume dictionaries have the same 148 keys, nonempty strings and matching placeholders', () => {
+test('all five effective resume dictionaries have the same 148 keys, nonempty strings and matching placeholders', () => {
   const keys = Object.keys(dictionariesFlat['pt-BR']).sort()
   assert.equal(keys.length, 148)
   const placeholders = value => [...value.matchAll(/{{\s*([^}]+?)\s*}}/g)].map(match => match[1]).sort()
@@ -142,7 +144,7 @@ test('pt-BR preserves 36 representative original literals byte-for-byte', () => 
 
 test('regional language mapping ignores browser/global language and never mutates Admin i18n', async () => {
   await translations.changeLanguage('es-ES')
-  const cases = [['pt-BR', 'pt-BR'], ['pt-PT', 'pt-PT'], ['es-MX', 'es-ES'], ['es-AR', 'es-ES'], ['es-CL', 'es-ES'], ['es-CO', 'es-ES'], ['es-ES', 'es-ES'], ['en-US', 'en-US']]
+  const cases = [['pt-BR', 'pt-BR'], ['pt-PT', 'pt-PT'], ['es-MX', 'es-ES'], ['es-AR', 'es-ES'], ['es-CL', 'es-ES'], ['es-CO', 'es-CO'], ['es-ES', 'es-ES'], ['en-US', 'en-US']]
   for (const [siteLocale, mapped] of cases) {
     const editor = harness(siteLocale)
     assert.equal(editor.exports.getResumeLocale(siteLocale), mapped)
@@ -162,7 +164,7 @@ test('regional language mapping ignores browser/global language and never mutate
   assert.doesNotMatch(pageSource, /changeLanguage\(|navigator\.language|localStorage/)
 })
 
-test('all eight editor sections and the PDF preview render in all four languages without raw translation keys', () => {
+test('all eight editor sections and the PDF preview render in all five languages without raw translation keys', () => {
   for (const locale of locales) {
     for (const section of sections) {
       const tree = harness(locale, section).render()
@@ -299,4 +301,29 @@ test('no obvious Portuguese UI literals remain outside comments; all static resu
   for (const match of pageSource.matchAll(/t\('resume\.([^']+)'/g)) assert.ok(match[1] in dictionariesFlat['pt-BR'], match[1])
   // Form controls must use storage values, not formatted dates/translated enums.
   assert.doesNotMatch(pageSource, /value=\{(?:formatResumeMonth|translatedProficiency)\(/)
+})
+
+
+test('effective Colombian strings never mention currículum/CV and the PDF is hoja-de-vida.pdf', async () => {
+  const effective = flatten(dictionaries['es-CO'])
+  for (const [key, value] of Object.entries(effective)) assert.doesNotMatch(value, /currículum|currículos|\bCV\b/i, key)
+  assert.equal(dictionariesFlat['es-CO']['privacy.private'], '🔒 Privada')
+  assert.equal(dictionariesFlat['es-CO']['privacy.makePrivate'], 'Haga clic para hacerla privada')
+  assert.equal(dictionariesFlat['es-CO']['pdf.filename'], 'hoja-de-vida.pdf')
+  const editor = harness('es-CO', 'personal', fixture(), 'CO')
+  const html = renderToStaticMarkup(editor.render())
+  assert.doesNotMatch(html, /currículum|\bCV\b/i)
+  const button = elements(editor.render()).find(node => node.type === 'button' && text(node) === dictionariesFlat['es-CO']['actions.exportPdf'])
+  button.props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(editor.filename(), 'hoja-de-vida.pdf')
+})
+
+test('English strings use resume, Spanish readonly uses currículums, and nav CV remains valid outside CO', () => {
+  for (const [key, value] of Object.entries(flatten(dictionaries['en-US']))) assert.doesNotMatch(value, /\bCV\b/, key)
+  assert.equal(dictionaries['en-US'].nav.register_cv, 'Upload your resume free')
+  assert.match(dictionaries['es-ES'].adminApplications.readonly, /currículums/)
+  assert.equal(dictionaries['es-ES'].nav.register_cv, 'Registrar CV Gratis')
+  const config = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8')
+  assert.match(config, /'es-CO': \{ translation: mergeLocale\(esES, esCO\) \}/)
 })
