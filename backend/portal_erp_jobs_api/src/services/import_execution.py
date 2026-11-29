@@ -85,12 +85,12 @@ def _resolve_company(company, site_id):
     cnpj_value = _first(company, 'cnpj_numeros', 'cnpj', 'tax_id', 'identificador_fiscal')
     slug = _first(company, 'slug', 'public_profile_slug')
     country = db.session.execute(select(Site.country_code).where(Site.id == site_id)).scalar_one()
-    slug_only = country != 'BR' and slug and isinstance(slug, str) and (not cnpj_value or not any(
+    slug_only = slug and isinstance(slug, str) and (not cnpj_value or not any(
         tax_key(c or '', country) for c in db.session.execute(
             select(Company.cnpj).join(CompanySite, CompanySite.company_id == Company.id)
             .where(CompanySite.site_id == site_id, CompanySite.public_profile_slug == slug)).scalars()))
     if slug_only:
-        # Tax id is optional outside Brazil: the (country, slug) identity is enough when the stored company has none.
+        # Tax id is optional in every country: the (country, slug) identity is enough when the stored company has none.
         if not slug or not isinstance(slug, str):
             return None, 'company_identity_missing'
         rows = db.session.execute(

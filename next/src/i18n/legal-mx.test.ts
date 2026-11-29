@@ -17,6 +17,7 @@ describe('Aviso de Privacidad do México (LFPDPPP)', () => {
     const all = Object.entries(mx).filter(([k]) => k.startsWith('privacy.')).map(([, v]) => v).join(' ')
     for (const t of ['Responsable', 'responsable', 'ARCO', 'Secretaría Anticorrupción y Buen Gobierno', '20 días hábiles', '15 días hábiles', 'revocar', 'limitar el uso']) expect(all).toContain(t)
     expect(all).not.toMatch(/LGPD|ANPD|INAI/)
+    expect(mx['privacy.s1.body']).toContain('Av. Paseo de la Reforma 180, pisos 12 y 14, Ciudad de México, C.P. 06600')
   })
   it('preserva os marcadores usados pelas páginas', () => {
     expect(mx['privacy.s8.body']).toMatch(/\{email\}.*\{policy\}.*\{terms\}/)

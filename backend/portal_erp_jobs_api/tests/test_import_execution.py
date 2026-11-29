@@ -209,16 +209,22 @@ class ImportExecutionTests(unittest.TestCase):
             self.assertEqual(self.confirm(documento(record)).status_code, 422)
         self.assertEqual(self.counts(), before)
 
-    def test_cnpj_required_slug_optional(self):
-        by_slug = documento(empresa([vaga(empresa='Empresa B')], nome_fantasia='Empresa B', cnpj=None, slug='empresa-b'))
-        self.assertEqual(self.confirm(by_slug).status_code, 422)
-        self.assertEqual(self.plan(by_slug).get_json()['rows'][0]['reason'], 'company_identity_missing')
+    def test_cnpj_optional_slug_identifies_company(self):
+        # CNPJ is optional in every country: the (country, slug) pair identifies the company.
+        by_slug = documento(empresa([vaga(empresa='Empresa B', id_fonte='7')], nome_fantasia='Empresa B', cnpj=None, slug='empresa-b'))
+        self.assertEqual(self.plan(by_slug).get_json()['rows'][0]['reason'], 'ready')
+        self.assertEqual(self.confirm(by_slug).status_code, 201)
+        neither = documento(empresa([vaga(empresa='Empresa B', id_fonte='11')], nome_fantasia='Empresa B', cnpj=None, slug=None))
+        self.assertEqual(self.confirm(neither).status_code, 422)
+        self.assertEqual(self.plan(neither).get_json()['rows'][0]['reason'], 'company_identity_missing')
+        unknown = documento(empresa([vaga(empresa='Empresa Z', id_fonte='12')], nome_fantasia='Empresa Z', cnpj=None, slug='empresa-z'))
+        self.assertEqual(self.confirm(unknown).status_code, 422)
         first = documento(empresa([vaga(empresa='Empresa B', id_fonte='8')], nome_fantasia='Empresa B', cnpj=CNPJ_B, slug='empresa-b'))
         self.assertEqual(self.confirm(first).status_code, 201)
         by_cnpj = documento(empresa([vaga(empresa='Empresa B', id_fonte='9')], nome_fantasia='Empresa B', cnpj=CNPJ_B, slug=None))
         self.assertEqual(self.confirm(by_cnpj).status_code, 201)
         with app.app_context():
-            self.assertEqual(Job.query.filter_by(company_id=self.company['b']).count(), 2)
+            self.assertEqual(Job.query.filter_by(company_id=self.company['b']).count(), 3)
         wrong = documento(empresa([vaga(empresa='Empresa B', id_fonte='10')], nome_fantasia='Empresa B', cnpj=CNPJ_B, slug='empresa-a'))
         self.assertEqual(self.confirm(wrong).status_code, 422)
 

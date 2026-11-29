@@ -320,8 +320,6 @@ def build_preview(data, format_name, snapshot=None, *, parsed=None):
         if cnpj_value:
             if not valid_tax_id(cnpj_value, country):
                 message(item, 'invalid_cnpj' if country == 'BR' else 'invalid_tax_id')
-        elif country == 'BR':
-            review(item, 'missing_cnpj')
         if slug:
             if not valid_slug(slug):
                 message(item, 'invalid_slug')
@@ -332,10 +330,10 @@ def build_preview(data, format_name, snapshot=None, *, parsed=None):
         reserved = isinstance(slug, str) and slug in snapshot['reservations']
         slug_owner = snapshot['reservations'].get(slug) if isinstance(slug, str) else None
         company_id = next(iter(cnpj_matches)) if len(cnpj_matches) == 1 else None
-        if (company_id is None and country != 'BR' and reserved and not cnpj_matches
+        if (company_id is None and reserved and not cnpj_matches
                 and slug_owner in current_slug and current_slug[slug_owner] == slug
                 and (not cnpj or not stored_tax.get(slug_owner))):
-            company_id = slug_owner  # tax id is optional outside BR: the slug identifies the company in this country
+            company_id = slug_owner  # tax id is optional in every country: the slug identifies the company in this country
         if (len(cnpj_matches) > 1 or (reserved and slug_owner != company_id)
                 or (company_id is not None and name_matches and company_id not in name_matches)):
             message(item, 'company_collision')
