@@ -4,7 +4,8 @@ import { publicJobRelativePath, type PublicJobUrlData } from '@/lib/public-job-u
 
 import Link from '@/components/RegionalLink'
 import { useRouter } from '@/lib/regional-navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
 import { Building2, Clock, Filter, MapPin, Search } from 'lucide-react'
 
 import { jobSearchUrl, JobSearchParams, readJobSearchParam } from '@/lib/job-search'
@@ -12,7 +13,7 @@ import { jobSearchUrl, JobSearchParams, readJobSearchParam } from '@/lib/job-sea
 type CatalogItem = { id: number; name: string; label?: string }
 type Company = { id: number; company_name?: string; trade_name?: string; name?: string }
 type Job = PublicJobUrlData & PublicJobCompanyData & {
-  id: number; title: string; company_name?: string; location?: string; work_modality?: string
+  id: number; company_id?: number; title: string; company_name?: string; location?: string; work_modality?: string
   seniority_level?: string; min_salary?: number; max_salary?: number; contract_type?: string
   area?: string; created_at?: string; technologies?: string[]
 }
@@ -24,6 +25,8 @@ type Props = {
   searchParams: JobSearchParams
 }
 
+// Hidden until enough active jobs publish salary data (1 of ~6.8k at QA time).
+const SHOW_SALARY_FILTER = false
 const SALARIES = [
   ['0-5000', 'Até R$ 5.000'], ['5000-8000', 'R$ 5.000 – R$ 8.000'],
   ['8000-12000', 'R$ 8.000 – R$ 12.000'], ['12000-18000', 'R$ 12.000 – R$ 18.000'],
@@ -41,6 +44,22 @@ export function JobSearchClient({ locale, initialJobs, pagination, areas, skills
   const [employmentType, setEmploymentType] = useState(readJobSearchParam(searchParams, 'employment_type'))
   const [companyId, setCompanyId] = useState(readJobSearchParam(searchParams, 'company_id'))
   const [salary, setSalary] = useState(readJobSearchParam(searchParams, 'salary'))
+  const params = useParams<{ country: string }>() ?? { country: '' }
+  const [companyName, setCompanyName] = useState(() => companies.find(item => String(item.id) === readJobSearchParam(searchParams, 'company_id'))?.company_name || initialJobs.find(item => String(item.company_id) === readJobSearchParam(searchParams, 'company_id'))?.company_name || '')
+  const [companyQuery, setCompanyQuery] = useState('')
+  const [companyOptions, setCompanyOptions] = useState<Company[]>([])
+  useEffect(() => {
+    const term = companyQuery.trim()
+    if (term.length < 2) { setCompanyOptions([]); return }
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      fetch(`/${params.country}/api/companies/search?q=${encodeURIComponent(term)}&per_page=8`, { signal: controller.signal })
+        .then(response => response.ok ? response.json() : { companies: [] })
+        .then(data => setCompanyOptions(Array.isArray(data.companies) ? data.companies : []))
+        .catch(() => undefined)
+    }, 250)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [companyQuery, params.country])
   const hasAdvanced = Boolean(area || tech || level || workMode || employmentType || companyId || salary)
   const [showFilters, setShowFilters] = useState(hasAdvanced)
 
@@ -68,11 +87,11 @@ export function JobSearchClient({ locale, initialJobs, pagination, areas, skills
       {showFilters && <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2 lg:grid-cols-4">
         <label className="text-sm font-medium text-gray-700">Área<select name="area" value={area} onChange={event => setArea(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todas as áreas</option>{areas.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select></label>
         <label className="text-sm font-medium text-gray-700">Tecnologia<select name="tech" value={tech} onChange={event => setTech(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todas as tecnologias</option>{skills.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select></label>
-        <label className="text-sm font-medium text-gray-700">Empresa<select name="company_id" value={companyId} onChange={event => setCompanyId(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todas as empresas</option>{companies.map(item => <option key={item.id} value={item.id}>{item.company_name || item.trade_name || item.name}</option>)}</select></label>
+        <div className="relative text-sm font-medium text-gray-700"><label>Empresa{companyId ? <span className="mt-1 flex w-full items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5"><span>{companyName || `Empresa selecionada`}</span><button type="button" aria-label="Remover empresa" onClick={() => { setCompanyId(''); setCompanyName(''); setCompanyQuery('') }} className="text-gray-500 hover:text-gray-800">×</button></span> : <input name="company_search" type="search" autoComplete="off" placeholder="Digite o nome da empresa" value={companyQuery} onChange={event => setCompanyQuery(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5" />}</label>{!companyId && companyOptions.length > 0 && <ul className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg">{companyOptions.map(item => <li key={item.id}><button type="button" className="w-full px-3 py-2 text-left hover:bg-gray-50" onClick={() => { setCompanyId(String(item.id)); setCompanyName(item.company_name || item.trade_name || item.name || ''); setCompanyOptions([]); setCompanyQuery('') }}>{item.company_name || item.trade_name || item.name}</button></li>)}</ul>}</div>
         <label className="text-sm font-medium text-gray-700">Modalidade<select name="work_mode" value={workMode} onChange={event => setWorkMode(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todas as modalidades</option>{modalities.map(item => <option key={item.id} value={item.name}>{item.label || item.name}</option>)}</select></label>
         <label className="text-sm font-medium text-gray-700">Nível<select name="level" value={level} onChange={event => setLevel(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todos os níveis</option>{levels.map(item => <option key={item.id} value={item.name}>{item.label || item.name}</option>)}</select></label>
         <label className="text-sm font-medium text-gray-700">Contrato<select name="employment_type" value={employmentType} onChange={event => setEmploymentType(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todos os contratos</option><option value="clt">CLT</option><option value="pj">PJ</option><option value="freelance">Freelance</option><option value="internship">Estágio</option><option value="temporary">Temporário</option><option value="contract">Contrato</option></select></label>
-        <label className="text-sm font-medium text-gray-700">Faixa salarial<select name="salary" value={salary} onChange={event => setSalary(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todas as faixas</option>{SALARIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {SHOW_SALARY_FILTER && <label className="text-sm font-medium text-gray-700">Faixa salarial<select name="salary" value={salary} onChange={event => setSalary(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5"><option value="">Todas as faixas</option>{SALARIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
         <div className="flex items-end"><Link href="/vagas" className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50">Limpar filtros</Link></div>
       </div>}
     </form>

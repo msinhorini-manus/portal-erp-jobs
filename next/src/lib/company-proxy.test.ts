@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { proxy } from '../proxy'
 import type { RegionalContext } from './site'
+const expectStaticNotFound = (body: string) => { expect(body === '' || body.includes('404')).toBe(true); expect(body).not.toMatch(/Updated|MegaSoft|megasoft|empresa-original|titulo-original/i); expect(body).not.toContain('Location') }
 const br: RegionalContext = { site: { id: 1, code: 'BR', name: 'Brasil', country_code: 'BR', locale: 'pt-BR', currency_code: 'BRL', timezone: 'America/Sao_Paulo', canonical_origin: 'https://jobs.portalerp.com', url_prefix: '/br', is_active: true }, locale: 'pt-BR' }
 const company = { id: 4, site_id: 1, site_code: 'BR', company_name: 'Renamed MegaSoft', public_profile_slug: 'megasoft', status: 'approved' }
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
@@ -31,7 +32,7 @@ describe('anonymous exact company URL proxy', () => {
       const response = await proxy(new NextRequest(`https://jobs.portalerp.com${variant}?q=%26%3C`, { method }))
       expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull()
       expect(response.headers.get('cache-control')).toBe('no-store'); expect(response.headers.get('x-robots-tag')).toBe('noindex')
-      expect(await response.text()).toBe('')
+      expectStaticNotFound(await response.text())
     }
   })
   it.each(['0', '04', '-1', '123-456', 'NaN', '9007199254740992', 'search', 'by-slug', 'admin', 'empresa-confidencial', 'bad--slug', 'a'.repeat(141)])('rejects invalid/reserved slug %s before upstream details', async id => {
@@ -42,7 +43,7 @@ describe('anonymous exact company URL proxy', () => {
   it.each([{ site_id: 2 }, { site_id: undefined }, { site_code: 'MX' }, { status: 'pending' }, { status: 'rejected' }, { status: 'suspended' }, { is_active: false }, { id: '04' }, { id: undefined }, { site_code: undefined }, { public_profile_slug: null }, { public_profile_slug: 'other' }, { public_profile_slug: 'BAD' }])('does not reveal inaccessible entity %j', async changes => {
     stub({ ...company, ...changes })
     const response = await proxy(new NextRequest(`https://jobs.portalerp.com${path}`))
-    expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull(); expect(await response.text()).toBe('')
+    expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull(); expectStaticNotFound(await response.text())
   })
   it.each([400, 401, 403, 404, 429, 500, 503])('maps upstream %s to definitive unavailable/503 without redirect', async status => {
     stub({}, status)

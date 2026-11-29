@@ -10,16 +10,21 @@ export function publicCompany(company: SitemapEntity): boolean {
   return company.is_active !== false && (!company.status || company.status === 'approved')
 }
 export async function collectAll<T>(fetchPage: (page: number) => Promise<ApiPage<T>>, key: 'jobs' | 'companies'): Promise<T[]> {
-  const result: T[] = []
-  let pages = 1
-  for (let page = 1; page <= pages; page += 1) {
-    const response = await fetchPage(page)
+  const check = (response: ApiPage<T>, page: number) => {
     if (!Array.isArray(response[key])) throw new Error(`Invalid sitemap ${key} inventory`)
     const count = Number(response.pages ?? 1)
     if (!Number.isInteger(count) || count < 0 || count > 1000) throw new Error('Invalid sitemap pagination')
     if (response.total && count === 0 || response.total && page <= count && !response[key]?.length) throw new Error('Incomplete sitemap inventory')
-    pages = Math.max(count, 1)
-    result.push(...response[key] as T[])
+    return Math.max(count, 1)
+  }
+  const first = await fetchPage(1)
+  const pages = check(first, 1)
+  const result: T[] = [...first[key] as T[]]
+  // Remaining pages in bounded parallel batches; any failure fails the whole inventory.
+  for (let start = 2; start <= pages; start += 6) {
+    const numbers = Array.from({ length: Math.min(6, pages - start + 1) }, (_, i) => start + i)
+    const batch = await Promise.all(numbers.map(async page => { const response = await fetchPage(page); check(response, page); return response[key] as T[] }))
+    for (const items of batch) result.push(...items)
   }
   return result
 }

@@ -21,6 +21,7 @@ from src.services.jobs import (
     set_job_activity,
     set_job_status,
     text_contains,
+    text_word,
     validate_job_payload,
     validate_salary_pair,
 )
@@ -199,8 +200,20 @@ def get_all_jobs():
         elif salary_exact_max is not None:
             jobs_query = jobs_query.filter(Job.max_salary <= salary_exact_max)
 
-        # Ordenar por data de criação (mais recentes primeiro)
-        jobs_query = jobs_query.order_by(Job.created_at.desc())
+        # Relevância: com busca livre, título (palavra inteira) > título > skill > empresa;
+        # sem busca, ou em empate, vagas mais recentes primeiro.
+        if query:
+            relevance = db.case(
+                (text_word(Job.title, query), 0),
+                (text_contains(Job.title, query), 1),
+                (Job.skills.any(JobSkill.skill.has(text_word(Skill.name, query))), 2),
+                (Job.company.has(text_contains(Company.company_name, query)), 3),
+                (text_word(Job.requirements, query), 4),
+                else_=5,
+            )
+            jobs_query = jobs_query.order_by(relevance, Job.created_at.desc())
+        else:
+            jobs_query = jobs_query.order_by(Job.created_at.desc())
 
         # Paginação
         pagination = jobs_query.paginate(page=page, per_page=per_page, error_out=False)

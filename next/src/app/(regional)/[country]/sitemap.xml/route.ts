@@ -1,6 +1,6 @@
-import { ApiError, getCompanies, getJobs, getJobById, getCompanyBySlug } from '@/lib/api'
+import { getCompanies, getJobs } from '@/lib/api'
 import { getSiteContext } from '@/lib/site-resolver.server'
-import { collectAll, regionalSitemapXml, type SitemapEntity } from '@/lib/regional-sitemap'
+import { collectAll, publicCompany, publicJob, regionalSitemapXml, type SitemapEntity } from '@/lib/regional-sitemap'
 import { assertPublicRegionalCompany, canonicalCompanyId, validPublicCompanySlug } from '@/lib/public-company-url'
 export const dynamic = 'force-dynamic'
 export async function GET(_request: Request, { params }: { params: Promise<{ country: string }> }) {
@@ -12,35 +12,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cou
       collectAll<SitemapEntity>(page => getJobs({ page: String(page), per_page: '100' }, options), 'jobs'),
       collectAll<SitemapEntity>(page => getCompanies({ page: String(page), per_page: '100' }, options), 'companies'),
     ])
-    // List DTOs omit expiry. Check every detail, bounded to eight concurrent
-    // requests, and fail the inventory on any non-404 critical upstream error.
-    const publicJobs: SitemapEntity[] = []
-    for (let offset = 0; offset < jobs.length; offset += 8) {
-      const batch = await Promise.all(jobs.slice(offset, offset + 8).map(async job => {
-        try { return await getJobById(String(job.id), options) as SitemapEntity } catch (error) {
-          if (error instanceof ApiError && error.status === 404) return null
-          throw error
-        }
-      }))
-      publicJobs.push(...batch.filter((job): job is SitemapEntity => job !== null))
-    }
+    // The list DTOs already carry status, expiry, site and public slugs. The
+    // inventory is validated from the lists only (no per-item detail request), so
+    // the sitemap answers in a few seconds instead of exceeding the 60 s proxy limit.
+    const publicJobs = jobs.filter(job => publicJob(job))
     const publicCompanies: SitemapEntity[] = []
-    for (let offset = 0; offset < companies.length; offset += 8) {
-      const batch = await Promise.all(companies.slice(offset, offset + 8).map(async company => {
-        const id = canonicalCompanyId(company.id)
-        const slug = company.public_profile_slug
-        if (!validPublicCompanySlug(slug)) throw new Error('Invalid public company slug snapshot')
-        try {
-          const detail = await getCompanyBySlug(slug!, options) as SitemapEntity
-          assertPublicRegionalCompany(detail, context.site, id)
-          if (detail.public_profile_slug !== slug) throw new Error('Company inventory slug mismatch')
-          return detail
-        } catch (error) {
-          if (error instanceof ApiError && error.status === 404) return null
-          throw error
-        }
-      }))
-      publicCompanies.push(...batch.filter((company): company is SitemapEntity => company !== null))
+    for (const company of companies) {
+      const id = canonicalCompanyId(company.id)
+      const slug = company.public_profile_slug
+      if (!validPublicCompanySlug(slug)) throw new Error('Invalid public company slug snapshot')
+      if (!publicCompany(company)) continue
+      assertPublicRegionalCompany(company, context.site, id)
+      publicCompanies.push(company)
     }
     return new Response(regionalSitemapXml(context.site, publicJobs, publicCompanies), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch {

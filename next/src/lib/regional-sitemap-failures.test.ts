@@ -20,8 +20,8 @@ beforeEach(() => {
   mocks.getSiteContext.mockResolvedValue(ctx)
   mocks.resolveSiteFor.mockResolvedValue(ctx)
   mocks.activeSitesFor.mockResolvedValue([br])
-  mocks.getJobs.mockResolvedValue({ total: 2, pages: 1, jobs: [{ id: 1 }, { id: 2 }] })
-  mocks.getCompanies.mockResolvedValue({ total: 1, pages: 1, companies: [{ id: 1, status: 'approved', public_profile_slug: 'local-company' }] })
+  mocks.getJobs.mockResolvedValue({ total: 2, pages: 1, jobs: [{ id: 1, status: 'active', is_active: true }, { id: 2, status: 'active', is_active: true }] })
+  mocks.getCompanies.mockResolvedValue({ total: 1, pages: 1, companies: [{ id: 1, site_id: 1, site_code: 'BR', status: 'approved', public_profile_slug: 'local-company' }] })
   mocks.getJobById.mockImplementation(async (id: string) => ({ id, status: 'active' }))
   mocks.getCompanyBySlug.mockImplementation(async (slug: string) => ({ id: 1, site_id: 1, status: 'approved', site_code: 'BR', public_profile_slug: slug }))
 })
@@ -43,39 +43,42 @@ describe('regional sitemap failure handling', () => {
     mocks.getCompanies.mockResolvedValue({ total: 1, pages: 1 })
     await unavailable(await regional(), 'Sitemap inventory unavailable')
   })
-  it.each([401, 403, 429, 500, 503])('returns safe 503 on critical detail status %s, never dropping live inventory silently', async status => {
-    mocks.getJobById.mockRejectedValueOnce(new ApiError(status))
-    await unavailable(await regional(), 'Sitemap inventory unavailable')
-  })
-  it('only skips definitive 404 details, preserving every remaining canonical and no-store', async () => {
-    mocks.getJobById.mockRejectedValueOnce(new ApiError(404))
+  it('never requests per-item details: the inventory comes only from the paginated lists', async () => {
     const response = await regional()
     expect(response.status).toBe(200)
+    expect(mocks.getJobById).not.toHaveBeenCalled()
+    expect(mocks.getCompanyBySlug).not.toHaveBeenCalled()
     const xml = await response.text()
-    expect(xml).not.toContain('/vaga/1</loc>')
-    expect(xml).toContain('/br/vagas/empresa/vaga/2</loc>')
+    expect(xml).toContain('/br/vagas/empresa/vaga/1</loc>')
     expect(xml).toContain('/br/empresas/local-company</loc>')
     expect(response.headers.get('Cache-Control')).toBe('no-store')
   })
-  it.each([401, 403, 429, 500, 503])('fails company detail status %s as inventory 503, never partial 200', async status => {
-    mocks.getCompanyBySlug.mockRejectedValueOnce(new ApiError(status))
-    await unavailable(await regional(), 'Sitemap inventory unavailable')
+  it('leaves closed, inactive and expired jobs and non-approved companies out', async () => {
+    mocks.getJobs.mockResolvedValue({ total: 4, pages: 1, jobs: [
+      { id: 1, status: 'active', is_active: true }, { id: 2, status: 'closed', is_active: false },
+      { id: 3, status: 'active', is_active: true, expires_at: '2000-01-01T00:00:00Z' }, { id: 4, status: 'closed', is_active: true }] })
+    mocks.getCompanies.mockResolvedValue({ total: 2, pages: 1, companies: [
+      { id: 1, status: 'approved', site_id: 1, site_code: 'BR', public_profile_slug: 'local-company' },
+      { id: 2, status: 'pending', site_id: 1, site_code: 'BR', public_profile_slug: 'pending-company' }] })
+    const xml = await (await regional()).text()
+    expect(xml).toContain('/vaga/1</loc>')
+    for (const id of [2, 3, 4]) expect(xml).not.toContain(`/vaga/${id}</loc>`)
+    expect(xml).toContain('/empresas/local-company</loc>')
+    expect(xml).not.toContain('pending-company')
   })
-  it('skips only definitive company 404 and rejects cross-regional inventory', async () => {
-    mocks.getCompanyBySlug.mockRejectedValueOnce(new ApiError(404))
-    const response = await regional()
-    expect(response.status).toBe(200)
-    expect(await response.text()).not.toContain('/empresas/local-company')
-    mocks.getCompanyBySlug.mockResolvedValue({ id: 1, status: 'approved', site_code: 'MX', public_profile_slug: 'local-company' })
+  it('fetches many pages in bounded parallel batches and fails the whole inventory if one page fails', async () => {
+    let active = 0, peak = 0
+    const page = async (n: number) => { active += 1; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 2)); active -= 1; return { total: 30, pages: 30, jobs: [{ id: n }] } }
+    expect((await collectAll(page, 'jobs')).length).toBe(30)
+    expect(peak).toBeLessThanOrEqual(6)
+    await expect(collectAll(async n => { if (n === 9) throw new Error('boom'); return { total: 30, pages: 30, jobs: [{ id: n }] } }, 'jobs')).rejects.toThrow('boom')
+  })
+  it('rejects company inventory from another site', async () => {
+    mocks.getCompanies.mockResolvedValue({ total: 1, pages: 1, companies: [{ id: 1, status: 'approved', site_id: 1, site_code: 'MX', public_profile_slug: 'local-company' }] })
     await unavailable(await regional(), 'Sitemap inventory unavailable')
   })
   it.each([null, undefined, 'search', '123'])('fails missing/reserved inventory slug %s without anonymous name fallback', async slug => {
     mocks.getCompanies.mockResolvedValue({ total: 1, pages: 1, companies: [{ id: 1, status: 'approved', company_name: 'MegaSoft', public_profile_slug: slug }] })
-    await unavailable(await regional(), 'Sitemap inventory unavailable')
-    expect(mocks.getCompanyBySlug).not.toHaveBeenCalled()
-  })
-  it.each([{ id: 2 }, { public_profile_slug: 'different-slug' }, { site_id: 2 }, { site_code: undefined }])('fails detail identity mismatch %j instead of publishing another entity', async changes => {
-    mocks.getCompanyBySlug.mockResolvedValue({ id: 1, site_id: 1, site_code: 'BR', status: 'approved', public_profile_slug: 'local-company', ...changes })
     await unavailable(await regional(), 'Sitemap inventory unavailable')
   })
   it('rejects malformed IDs/dates rather than publishing a corrupt XML inventory', () => {

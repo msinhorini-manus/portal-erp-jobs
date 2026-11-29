@@ -1,7 +1,7 @@
 import { getSiteContext } from '@/lib/site-resolver.server'
 import { pageMetadata } from '@/lib/regional-seo.server'
 import { Metadata } from 'next'
-import { getAreas, getCompanies, getJobs, getLevels, getModalities, getSkills } from '@/lib/api'
+import { getAreas, getJobs, getLevels, getModalities, getSkills } from '@/lib/api'
 import { JobSearchClient } from '@/components/JobSearchClient'
 import { buildJobApiParams, JobSearchParams } from '@/lib/job-search'
 
@@ -24,7 +24,7 @@ export default async function VagasPage({ searchParams }: { searchParams: Promis
     getSkills().catch(error => { console.error('Failed to fetch skills:', error); return [] }),
     getLevels().catch(error => { console.error('Failed to fetch levels:', error); return [] }),
     getModalities().catch(error => { console.error('Failed to fetch modalities:', error); return [] }),
-    getCompanies({ per_page: '100' }).catch(error => { console.error('Failed to fetch companies:', error); return { companies: [] } }),
+    Promise.resolve({ companies: [] }),
   ])
 
   const pageData = Array.isArray(jobsData)

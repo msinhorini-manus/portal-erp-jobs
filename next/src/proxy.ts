@@ -63,6 +63,11 @@ export async function proxy(request: NextRequest) {
       return new NextResponse('Regional service unavailable', { status: 503 })
     }
   }
+  // Country-less public listing path: permanent redirect to the default country (no inference).
+  if (request.nextUrl.pathname === '/vagas' || request.nextUrl.pathname === '/vagas/') {
+    const url = request.nextUrl.clone(); url.pathname = `${countryPrefix(defaultCountry())}/vagas`
+    return NextResponse.redirect(url, 301)
+  }
   // Global entry never infers a country from cookies/headers/geolocation.
   if (request.nextUrl.pathname === '/') {
     const url = request.nextUrl.clone(); url.pathname = countryPrefix(defaultCountry())

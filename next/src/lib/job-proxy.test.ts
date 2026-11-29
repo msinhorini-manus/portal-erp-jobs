@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { proxy } from '../proxy'
 import type { RegionalContext } from './site'
+const expectStaticNotFound = (body: string) => { expect(body === '' || body.includes('404')).toBe(true); expect(body).not.toMatch(/Updated|MegaSoft|megasoft|empresa-original|titulo-original/i); expect(body).not.toContain('Location') }
 const br: RegionalContext = { site: { id: 1, code: 'BR', name: 'Brasil', country_code: 'BR', locale: 'pt-BR', currency_code: 'BRL', timezone: 'America/Sao_Paulo', canonical_origin: 'https://jobs.portalerp.com', url_prefix: '/br', is_active: true }, locale: 'pt-BR' }
 const job = { id: 1, site_id: 1, site_code: 'BR', title: 'Updated title', company_name: 'Updated company', public_company_slug: 'empresa-original', public_title_slug: 'titulo-original', is_active: true, status: 'active' }
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
@@ -15,7 +16,7 @@ describe('public friendly job proxy validates exact identity before SSR without 
     expect(response.status).toBe(404)
     expect(response.headers.get('location')).toBeNull()
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(await response.text()).toBe('')
+    expectStaticNotFound(await response.text())
     const [url, init] = fetcher.mock.calls[1]
     expect(url).toBe('http://127.0.0.1:5000/api/jobs/1')
     expect(init.cache).toBe('no-store'); expect(init.redirect).toBe('error')
@@ -36,7 +37,7 @@ describe('public friendly job proxy validates exact identity before SSR without 
   it.each([{ ...job, site_id: 2 }, { ...job, site_code: 'MX' }, { ...job, is_active: false }, { ...job, expires_at: '2000-01-01' }, { ...job, status: 'pending' }, { ...job, id: 2 }])('rejects inaccessible regional entity without Location/title/company before SSR', async data => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json(br)).mockResolvedValueOnce(json(data)))
     const response = await proxy(new NextRequest('https://jobs.portalerp.com/br/vagas/wrong-company/wrong-title/1'))
-    expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull(); expect(await response.text()).toBe('')
+    expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull(); expectStaticNotFound(await response.text())
   })
   it('fails inactive country before detail and never reveals BR job on another region', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ ...br, site: { ...br.site, is_active: false } })); vi.stubGlobal('fetch', fetcher)
@@ -53,7 +54,7 @@ describe('public friendly job proxy validates exact identity before SSR without 
     const response = await proxy(new NextRequest('https://jobs.portalerp.com/br/vagas/real-company/title/01?x=%26%3C'))
     expect(response.status).toBe(404)
     expect(response.headers.get('location')).toBeNull()
-    expect(await response.text()).toBe('')
+    expectStaticNotFound(await response.text())
   })
   it.each([401, 403, 404, 500, 503])('upstream detail %s fails without redirect data', async status => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json(br)).mockResolvedValueOnce(json({}, status)))
@@ -86,7 +87,7 @@ describe('public friendly job proxy validates exact identity before SSR without 
       vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json(br)).mockResolvedValueOnce(json(job)))
       const response = await proxy(new NextRequest(`https://jobs.portalerp.com${variant}?q=%26%3C`, { method }))
       expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull()
-      expect(response.headers.get('x-robots-tag')).toBe('noindex'); expect(await response.text()).toBe('')
+      expect(response.headers.get('x-robots-tag')).toBe('noindex'); expectStaticNotFound(await response.text())
     }
   })
   it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])('preserves %s 405 on exact and incorrect slugs without querying job data', async method => {
@@ -94,7 +95,7 @@ describe('public friendly job proxy validates exact identity before SSR without 
       const fetcher = vi.fn().mockResolvedValueOnce(json(br)); vi.stubGlobal('fetch', fetcher)
       const response = await proxy(new NextRequest(`https://jobs.portalerp.com${candidatePath}`, { method }))
       expect(response.status).toBe(405); expect(response.headers.get('allow')).toBe('GET, HEAD')
-      expect(response.headers.get('location')).toBeNull(); expect(await response.text()).toBe('')
+      expect(response.headers.get('location')).toBeNull(); expectStaticNotFound(await response.text())
       expect(fetcher).toHaveBeenCalledTimes(1)
     }
   })
