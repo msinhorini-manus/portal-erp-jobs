@@ -11,7 +11,7 @@ from flask_jwt_extended import create_access_token, create_refresh_token, jwt_re
 from src.models.user import User
 from src.models.session_family import SessionFamily
 from src.models.company import Company, CompanyStatus
-from src.models.candidate import Candidate
+from src.models.candidate import Candidate, CandidateSite
 from src.models.company_user import CompanyUser, CompanyUserRole
 from src.models.legal_acceptance import LegalAcceptance
 from src.config import db
@@ -511,6 +511,62 @@ def login_candidate():
         return jsonify({'error': 'Não foi possível realizar o login'}), 500
 
 
+@auth_bp.route('/candidate/switch-site', methods=['POST'])
+@jwt_required(verify_type=True)
+def switch_candidate_site():
+    """Reuse a candidate session from another country in the current site.
+
+    The target country is the server-resolved Host/prefix, never request data.
+    The origin session must be a live candidate session family. Entering a new
+    country creates a non-discoverable CandidateSite; the client must obtain
+    consent before changing that.
+    """
+    try:
+        site = get_current_site()
+        claims = get_jwt()
+        if claims.get('user_type') != 'candidate':
+            return jsonify({'error': 'Acesso negado'}), 403
+        try:
+            user_id = int(get_jwt_identity())
+            origin_site_id = int(claims.get('site_id'))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Sessão inválida. Faça login novamente.'}), 401
+        family = SessionFamily.query.filter_by(
+            family_id=claims.get('family_id'), user_id=user_id, site_id=origin_site_id,
+        ).first()
+        if not family or not family.is_valid():
+            return jsonify({'error': 'Sessão inválida ou revogada. Faça login novamente.'}), 401
+        user = db.session.get(User, user_id)
+        if not user or not user.is_active or user.user_type != 'candidate':
+            return jsonify({'error': 'Acesso negado'}), 403
+        candidate = Candidate.query.filter_by(user_id=user.id).first()
+        if not candidate:
+            return jsonify({'error': 'Candidato não encontrado'}), 404
+        existing = CandidateSite.query.filter_by(candidate_id=candidate.id, site_id=site.id).first()
+        first_entry = existing is None
+        if existing is not None and not existing.is_active:
+            return jsonify({'error': 'Candidato inativo neste site'}), 403
+        candidate_site = existing or ensure_candidate_site(candidate, site)
+        db.session.commit()
+        access_token, refresh_token = _issue_tokens(user, site, candidate=candidate)
+        return jsonify({
+            'message': 'Sessão aberta neste país',
+            'first_entry': first_entry,
+            'consent_required': first_entry,
+            'user': {
+                'id': user.id, 'email': user.email, 'user_type': 'candidate',
+                'candidate_id': candidate.id,
+                'full_name': f"{candidate.first_name} {candidate.last_name}",
+                'site_code': site.code,
+                'is_discoverable': candidate_site.is_discoverable,
+            },
+            'access_token': access_token,
+            'refresh_token': refresh_token,
+        }), 200
+    except Exception:
+        db.session.rollback()
+        current_app.logger.error('Candidate site switch failed')
+        return jsonify({'error': 'Não foi possível abrir a sessão neste país'}), 500
 # ============================================
 # GENERIC ENDPOINTS
 # ============================================
