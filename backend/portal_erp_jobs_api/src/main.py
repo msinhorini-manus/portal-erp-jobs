@@ -41,6 +41,7 @@ from src.routes.auth import auth_bp
 from src.routes.candidates import candidates_bp
 from src.routes.companies import companies_bp
 from src.routes.jobs import jobs_bp
+from src.routes.sitemap_inventory import sitemap_inventory_bp
 from src.routes.applications import applications_bp
 from src.routes.resume import resume_bp
 from src.routes.admin import admin_bp
@@ -136,6 +137,7 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(candidates_bp)
 app.register_blueprint(companies_bp)
 app.register_blueprint(jobs_bp)
+app.register_blueprint(sitemap_inventory_bp)
 app.register_blueprint(applications_bp)
 app.register_blueprint(resume_bp)
 app.register_blueprint(admin_bp)

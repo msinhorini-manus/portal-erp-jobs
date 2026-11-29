@@ -32,6 +32,7 @@ export async function getJobById(id: string, options: SiteFetchOptions = {}) {
   if (!publicJob(job)) throw new ApiError(404)
   return job
 }
+export async function getSitemapInventory(options?: SiteFetchOptions) { return fetchAPI('/sitemap-inventory', { ...options, cache: 'no-store' }) }
 export async function getCompanies(params?: Record<string, string>, options?: SiteFetchOptions) { return fetchAPI(`/companies/search${params ? `?${new URLSearchParams(params)}` : ''}`, options) }
 export async function getCompanyById(id: string, options: SiteFetchOptions = {}) { return fetchAPI(`/companies/${encodeURIComponent(id)}`, { ...options, cache: 'no-store', redirect: 'error' }) }
 export async function getCompanyBySlug(slug: string, options: SiteFetchOptions = {}) {
