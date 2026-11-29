@@ -166,8 +166,8 @@ class ImportApiTests(unittest.TestCase):
 
     def test_site_disabled_cross_country_host_claim_and_client_authority(self):
         self.assert_error(self.client.get(BASE+'/capabilities', headers={**self.headers, 'Host': 'unknown.invalid'}), 404)
-        for headers in ({**self.headers, 'Host': 'jobs-mx.invalid'}, {**self.agent_headers(), 'Host': 'jobs-mx.invalid'}):
-            self.assert_error(self.client.get(BASE+'/capabilities', headers=headers), 404)
+        self.assert_error(self.client.get(BASE+'/capabilities', headers={**self.headers, 'Host': 'jobs-mx.invalid'}), 403)
+        self.assert_error(self.client.get(BASE+'/capabilities', headers={**self.agent_headers(), 'Host': 'jobs-mx.invalid'}), 404)
         wrong, _ = self.token('platform', code='MX')
         self.assert_error(self.client.get(BASE+'/capabilities', headers=wrong), 403)
         self.assert_error(self.client.post(BASE+'/preview', json={**DOCUMENT, 'site_id': 1}, headers=self.headers), 400)

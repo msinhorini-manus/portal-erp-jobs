@@ -21,8 +21,9 @@ from src.config import db
 from src.models.company import Company, CompanySite, CompanyStatus
 from src.models.import_batch import ImportBatch, ImportJobSource
 from src.models.job import Job
+from src.models.site import Site
 from src.services.import_preview import (
-    _recognized_source, build_preview, identity_snapshot, normalized, numeric_cnpj, valid_cnpj,
+    _recognized_source, build_preview, identity_snapshot, normalized, numeric_cnpj, valid_cnpj, tax_key, valid_tax_id,
 )
 from src.services.import_preview_files import reject
 from src.services.jobs import CONTRACT_TYPES, WORK_MODALITIES, apply_job_fields, archive_job, validate_job_payload
@@ -81,22 +82,41 @@ def _external_key(row, description):
 
 def _resolve_company(company, site_id):
     """Return (company_id, reason). Strict identity only; never by name."""
-    cnpj_value = _first(company, 'cnpj_numeros', 'cnpj')
+    cnpj_value = _first(company, 'cnpj_numeros', 'cnpj', 'tax_id', 'identificador_fiscal')
     slug = _first(company, 'slug', 'public_profile_slug')
+    country = db.session.execute(select(Site.country_code).where(Site.id == site_id)).scalar_one()
+    slug_only = country != 'BR' and slug and isinstance(slug, str) and (not cnpj_value or not any(
+        tax_key(c or '', country) for c in db.session.execute(
+            select(Company.cnpj).join(CompanySite, CompanySite.company_id == Company.id)
+            .where(CompanySite.site_id == site_id, CompanySite.public_profile_slug == slug)).scalars()))
+    if slug_only:
+        # Tax id is optional outside Brazil: the (country, slug) identity is enough when the stored company has none.
+        if not slug or not isinstance(slug, str):
+            return None, 'company_identity_missing'
+        rows = db.session.execute(
+            select(CompanySite.company_id).where(
+                CompanySite.site_id == site_id, CompanySite.public_profile_slug == slug)).all()
+        if len(rows) != 1:
+            return None, 'company_not_found'
+        company_id = rows[0].company_id
+        membership = CompanySite.query.filter_by(company_id=company_id, site_id=site_id).one_or_none()
+        if not membership or membership.status != CompanyStatus.APPROVED:
+            return company_id, 'company_not_approved'
+        return company_id, None
     if not cnpj_value:
         # The preview engine treats slug-only identity as a reservation collision;
         # execution is at least as strict: CNPJ is required (slug must agree if sent).
         return None, 'company_identity_missing'
     by_cnpj = by_slug = None
     if cnpj_value:
-        if not isinstance(cnpj_value, str) or not valid_cnpj(cnpj_value):
+        if not isinstance(cnpj_value, str) or not valid_tax_id(cnpj_value, country):
             return None, 'company_not_found'
-        digits = numeric_cnpj(cnpj_value)
+        digits = tax_key(cnpj_value, country)
         rows = db.session.execute(
             select(Company.id, Company.cnpj).join(CompanySite, CompanySite.company_id == Company.id)
             .where(CompanySite.site_id == site_id)
         ).all()
-        matches = {row.id for row in rows if numeric_cnpj(row.cnpj or '') == digits}
+        matches = {row.id for row in rows if tax_key(row.cnpj or '', country) == digits}
         if len(matches) != 1:
             return None, 'company_not_found'
         by_cnpj = next(iter(matches))

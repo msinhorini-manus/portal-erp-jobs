@@ -176,7 +176,7 @@ def _header_site_preflight():
     if len(domains) != 1:
         return _error('import_region_unavailable', 404)
     site = domains[0].site
-    if not site.is_active or site.code != 'BR' or site.country_code != 'BR':
+    if not site.is_active:
         return _error('import_region_unavailable', 404)
     g.site, g.site_id, g.locale = site, site.id, site.default_locale
     return None
@@ -187,7 +187,7 @@ def _authorized(*, allow_agent=True):
         @wraps(view)
         def wrapper(*args, **kwargs):
             site = get_current_site()
-            if site.code != 'BR' or site.country_code != 'BR' or not site.is_active:
+            if not site.is_active:
                 return _error('import_region_unavailable', 404)
             if getattr(g, 'import_credential_preflight', False):
                 if site.id != g.import_authorized_site_id:
@@ -205,6 +205,9 @@ def _authorized(*, allow_agent=True):
                     return _error('import_invalid_token', 401)
                 if not allow_agent:
                     return _error('import_agent_confirmation_forbidden', 403)
+                if site.country_code != 'BR':
+                    # The shared preview-agent token stays Brazil-only; other countries use platform admins.
+                    return _error('import_region_unavailable', 404)
                 g.import_actor = 'agent'
                 return view(*args, **kwargs)
             # Reuse the actual JWT session/revocation and current platform guard.
@@ -236,7 +239,7 @@ def _authorized(*, allow_agent=True):
 @_authorized()
 def capabilities():
     return jsonify({
-        'country_code': 'BR', 'preview_enabled': True, 'execution_enabled': execution_enabled(),
+        'country_code': get_current_site().country_code, 'preview_enabled': True, 'execution_enabled': execution_enabled(),
         'agent_preview_configured': agent_configured(), 'actor': g.import_actor,
         'max_file_bytes': MAX_FILE_BYTES, 'max_rows': MAX_ROWS,
         'formats': ['json', 'csv', 'zip'],
@@ -321,7 +324,7 @@ def plan():
         with db.session.no_autoflush:
             preview_dto, rows = build_plan(data, format_name, get_current_site(), parsed=parsed)
         db.session.rollback()
-        return jsonify({'preview_id': preview_dto['preview_id'], 'country_code': 'BR',
+        return jsonify({'preview_id': preview_dto['preview_id'], 'country_code': get_current_site().country_code,
                         'max_jobs': current_app.config.get('IMPORT_EXECUTION_MAX_JOBS', 200), **plan_summary(rows)})
     return _guarded(run)
 

@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from sqlalchemy import select
 
 from src.config import db
+from src.models.site import Site
 from src.models.company import Company, CompanySite, company_slug_reservations
 from src.models.job import Job
 from src.company_slug_policy_v12 import valid_slug
@@ -32,6 +33,7 @@ MESSAGES = {
     'missing_name': ('nome', 'error', 'Nome empresarial obrigatório.'),
     'missing_title': ('titulo', 'error', 'Título obrigatório.'),
     'field_too_long': ('titulo', 'error', 'Campo excede o limite do Jobs; nenhum truncamento será aplicado.'),
+    'invalid_tax_id': ('cnpj', 'error', 'Identificador fiscal inválido; use de 5 a 20 letras ou números.'),
     'invalid_cnpj': ('cnpj', 'error', 'CNPJ inválido; informe identidade numérica com verificadores válidos.'),
     'missing_cnpj': ('cnpj', 'warning', 'CNPJ ausente: cadastro requer revisão de identidade.'),
     'invalid_slug': ('slug', 'error', 'Slug inválido ou reservado; identidade pública não será reescrita.'),
@@ -71,7 +73,7 @@ ADMIN_FIELDS = frozenset({
 COMPANY_FIELDS = frozenset({
     'nome_fantasia', 'razao_social', 'nome', 'company_name', 'name', 'cnpj', 'cnpj_numeros',
     'slug', 'public_profile_slug', 'vagas', 'setor', 'porte', 'telefone', 'website',
-    'estado', 'cidade', 'endereco', 'cep', 'descricao', 'linkedin', 'cnpj_confirmado',
+    'estado', 'cidade', 'endereco', 'cep', 'descricao', 'linkedin', 'cnpj_confirmado', 'tax_id', 'identificador_fiscal',
     'brasilapi', 'fonte_confirmacao', 'situacao_cadastral', 'tipo_unidade', 'observacoes',
     'description', 'sector', 'company_size', 'city', 'state', 'phone', 'email', 'logo_url',
 }) | ADMIN_FIELDS
@@ -153,6 +155,18 @@ def aliased(row, names, item, normalize=lambda v: v):
     return present[0][1] if present else None
 
 
+def tax_key(value, country='BR'):
+    """Comparable form of a company tax id. BR: digits only; other countries: A-Z0-9."""
+    if country == 'BR':
+        return numeric_cnpj(value)
+    if not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9./\-\s]+', value):
+        return ''
+    return re.sub(r'[^A-Z0-9]', '', value.upper())
+def valid_tax_id(value, country='BR'):
+    """BR keeps strict CNPJ validation; other countries accept an optional 5-20 char id."""
+    if country == 'BR':
+        return valid_cnpj(value)
+    return 5 <= len(tax_key(value, country)) <= 20
 def identity_snapshot(site_id):
     """Select scalar identities, never ORM graphs or candidate/contact data.
 
@@ -160,6 +174,7 @@ def identity_snapshot(site_id):
     CNPJ is held only transiently for identity matching and is never serialized.
     """
     with db.session.no_autoflush:
+        country = db.session.execute(select(Site.country_code).where(Site.id == site_id)).scalar_one()
         companies = db.session.execute(select(
             Company.id, Company.cnpj, Company.company_name,
             CompanySite.display_name, CompanySite.public_profile_slug,
@@ -167,12 +182,12 @@ def identity_snapshot(site_id):
           .where(CompanySite.site_id == site_id).limit(MAX_ROWS + 1)).all()
         reservations = db.session.execute(select(
             company_slug_reservations.c.slug, company_slug_reservations.c.company_id,
-        ).where(company_slug_reservations.c.country_code == 'BR').limit(MAX_ROWS + 1)).all()
+        ).where(company_slug_reservations.c.country_code == country).limit(MAX_ROWS + 1)).all()
         jobs = db.session.execute(select(Job.company_id, Job.title, Job.city)
             .where(Job.site_id == site_id).limit(MAX_ROWS + 1)).all()
     if any(len(rows) > MAX_ROWS for rows in (companies, reservations, jobs)):
         reject('import_live_comparison_limit')
-    return {'companies': companies, 'reservations': dict(reservations), 'jobs': jobs}
+    return {'companies': companies, 'reservations': dict(reservations), 'jobs': jobs, 'country_code': country}
 
 
 def _valid_url(value):
@@ -261,15 +276,17 @@ def _common_validation(row, item, fields):
 def build_preview(data, format_name, snapshot=None, *, parsed=None):
     source = parsed if parsed is not None else parse_input(data, format_name)
     snapshot = snapshot or {'companies': [], 'reservations': {}, 'jobs': []}
+    country = snapshot.get('country_code', 'BR')
     items = []
-    by_cnpj, by_name, current_slug = {}, {}, {}
+    by_cnpj, by_name, current_slug, stored_tax = {}, {}, {}, {}
     for company_id, cnpj, name, display_name, slug in snapshot['companies']:
-        if numeric_cnpj(cnpj):
-            by_cnpj.setdefault(numeric_cnpj(cnpj), set()).add(company_id)
+        if tax_key(cnpj, country):
+            by_cnpj.setdefault(tax_key(cnpj, country), set()).add(company_id)
         for value in (name, display_name):
             if normalized(value):
                 by_name.setdefault(normalized(value), set()).add(company_id)
         current_slug[company_id] = slug
+        stored_tax[company_id] = tax_key(cnpj, country)
     live_jobs = {(company_id, normalized(title), normalized(city)) for company_id, title, city in snapshot['jobs']}
     companies = list(source['companies'])
     # Catalog has no legal identities: name grouping is only a review proposal.
@@ -289,8 +306,8 @@ def build_preview(data, format_name, snapshot=None, *, parsed=None):
         name = next((company.get(k) for k in ('nome_fantasia', 'company_name', 'nome', 'name', 'razao_social') if company.get(k)), None)
         item = item_for(items, 'company', name)
         aliased(company, ('nome_fantasia', 'company_name', 'nome', 'name'), item, normalized)
-        cnpj_value = aliased(company, ('cnpj_numeros', 'cnpj'), item, numeric_cnpj)
-        cnpj = numeric_cnpj(cnpj_value)
+        cnpj_value = aliased(company, ('cnpj_numeros', 'cnpj', 'tax_id', 'identificador_fiscal'), item, lambda v: tax_key(v, country))
+        cnpj = tax_key(cnpj_value, country)
         slug = aliased(company, ('slug', 'public_profile_slug'), item)
         _common_validation(company, item, COMPANY_FIELDS)
         if not isinstance(name, str) or not name.strip():
@@ -301,9 +318,9 @@ def build_preview(data, format_name, snapshot=None, *, parsed=None):
         if confidential:
             review(item, 'confidential_company')
         if cnpj_value:
-            if not valid_cnpj(cnpj_value):
-                message(item, 'invalid_cnpj')
-        else:
+            if not valid_tax_id(cnpj_value, country):
+                message(item, 'invalid_cnpj' if country == 'BR' else 'invalid_tax_id')
+        elif country == 'BR':
             review(item, 'missing_cnpj')
         if slug:
             if not valid_slug(slug):
@@ -315,6 +332,10 @@ def build_preview(data, format_name, snapshot=None, *, parsed=None):
         reserved = isinstance(slug, str) and slug in snapshot['reservations']
         slug_owner = snapshot['reservations'].get(slug) if isinstance(slug, str) else None
         company_id = next(iter(cnpj_matches)) if len(cnpj_matches) == 1 else None
+        if (company_id is None and country != 'BR' and reserved and not cnpj_matches
+                and slug_owner in current_slug and current_slug[slug_owner] == slug
+                and (not cnpj or not stored_tax.get(slug_owner))):
+            company_id = slug_owner  # tax id is optional outside BR: the slug identifies the company in this country
         if (len(cnpj_matches) > 1 or (reserved and slug_owner != company_id)
                 or (company_id is not None and name_matches and company_id not in name_matches)):
             message(item, 'company_collision')
@@ -434,6 +455,6 @@ def build_preview(data, format_name, snapshot=None, *, parsed=None):
     totals['warnings'] = sum(m['severity'] == 'warning' for item in items for m in item['messages'])
     return {
         'preview_id': 'jipreview_' + hashlib.sha256(data).hexdigest()[:32],
-        'dry_run': True, 'status': 'preview_only', 'country_code': 'BR',
+        'dry_run': True, 'status': 'preview_only', 'country_code': country,
         'execution_enabled': False, 'totals': totals, 'limitations': list(LIMITATIONS), 'items': items,
     }

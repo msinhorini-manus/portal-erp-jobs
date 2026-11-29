@@ -317,8 +317,12 @@ class ImportExecutionTests(unittest.TestCase):
     def test_mx_region_unavailable(self):
         data = documento(empresa([vaga()]))
         headers = dict(self.headers, Host='jobs-mx.invalid')
-        self.assertEqual(self.plan(data, headers).status_code, 404)
-        self.assertEqual(self.client.get(BASE + '/batches', headers=headers).status_code, 404)
+        # Platform admin WITHOUT an MX AdminSite link is forbidden, never silently served.
+        self.assertEqual(self.plan(data, headers).status_code, 403)
+        self.assertEqual(self.client.get(BASE + '/batches', headers=headers).status_code, 403)
+        agent = {'Host': 'jobs-mx.invalid', 'Authorization': 'Bearer ' + AGENT}
+        app.config['IMPORT_PREVIEW_AGENT_TOKEN_SHA256'] = hashlib.sha256(AGENT.encode()).hexdigest()
+        self.assertEqual(self.client.post(BASE + '/preview', data=data, content_type='application/json', headers=agent).status_code, 404)
 
     def test_multipart_confirm_with_preview_id_field(self):
         import io
