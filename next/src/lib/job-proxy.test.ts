@@ -100,3 +100,10 @@ describe('public friendly job proxy validates exact identity before SSR without 
     }
   })
 })
+describe('country-less /vagas', () => {
+  it.each(['/vagas', '/vagas/'])('redirects %s to the default country listing with 301', async p => {
+    const response = await proxy(new NextRequest(`https://jobs.portalerp.com${p}?q=java`))
+    expect(response.status).toBe(301)
+    expect(new URL(response.headers.get('location')!).pathname).toBe('/br/vagas')
+  })
+})

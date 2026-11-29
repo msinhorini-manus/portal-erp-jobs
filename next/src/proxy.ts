@@ -11,6 +11,11 @@ export async function proxy(request: NextRequest) {
   for (const name of [...h.keys()]) {
     if (/^(?:x-regional-|x-next-regional-)/i.test(name)) h.delete(name)
   }
+  // Country-less public listing path: permanent redirect to the default country (no inference).
+  if (request.nextUrl.pathname === '/vagas' || request.nextUrl.pathname === '/vagas/') {
+    const url = new URL(`${countryPrefix(defaultCountry())}/vagas`, request.nextUrl.origin); url.search = request.nextUrl.search
+    return NextResponse.redirect(url, 301)
+  }
   const country = request.nextUrl.pathname.split('/')[1] || ''
   const globals = new Set(['', 'robots.txt', 'sitemap.xml', '_next', 'assets', 'uploads', 'brand', 'admin', 'icon.png', 'og-image.png', 'og-image.svg', 'favicon.ico'])
   if (!globals.has(country) && !/^[a-z]{2}$/.test(country)) return new NextResponse('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } })
@@ -62,11 +67,6 @@ export async function proxy(request: NextRequest) {
       if (phase) regionalDiagnostic(observation, 'regional-proxy', phase, 'failure', contextStatus, error)
       return new NextResponse('Regional service unavailable', { status: 503 })
     }
-  }
-  // Country-less public listing path: permanent redirect to the default country (no inference).
-  if (request.nextUrl.pathname === '/vagas' || request.nextUrl.pathname === '/vagas/') {
-    const url = request.nextUrl.clone(); url.pathname = `${countryPrefix(defaultCountry())}/vagas`
-    return NextResponse.redirect(url, 301)
   }
   // Global entry never infers a country from cookies/headers/geolocation.
   if (request.nextUrl.pathname === '/') {
