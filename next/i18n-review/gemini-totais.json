@@ -1,0 +1,38 @@
+{
+  "pt-PT": {
+    "reviewed": 825,
+    "ok": 732,
+    "changed": 84,
+    "not_applied": 9,
+    "categories": {
+      "unnatural": 40,
+      "inconsistency of terminology": 20,
+      "Brazilianism in pt-PT": 8,
+      "mistranslation": 9,
+      "wrong register": 7
+    }
+  },
+  "es": {
+    "reviewed": 825,
+    "ok": 710,
+    "changed": 100,
+    "not_applied": 15,
+    "categories": {
+      "unnatural": 43,
+      "mistranslation": 8,
+      "wrong register": 26,
+      "inconsistency of terminology": 23
+    }
+  },
+  "en": {
+    "reviewed": 825,
+    "ok": 807,
+    "changed": 15,
+    "not_applied": 3,
+    "categories": {
+      "inconsistency of terminology": 6,
+      "unnatural": 3,
+      "mistranslation": 6
+    }
+  }
+}

@@ -1,0 +1,910 @@
+
+=== pt-PT ===
+nav.mobile [unnatural] substantive=True better=True
+  BEFORE: Navegação em telemóvel
+  AFTER: Navegação móvel
+  REASON: Em interfaces, o padrão é 'Navegação móvel' em vez da tradução literal com 'telemóvel'.
+footer.searchJobs [unnatural] substantive=True better=True
+  BEFORE: Procurar empregos
+  AFTER: Procurar ofertas
+  REASON: Preferência por 'ofertas' em vez de 'empregos' no contexto de recrutamento em Portugal.
+taxId.generic [inconsistency of terminology] substantive=True better=True
+  BEFORE: Número de identificação fiscal
+  AFTER: Identificação fiscal
+  REASON: Manter o termo genérico da fonte sem especificar 'Número de' (NIF), conforme as instruções para mensagens genéricas.
+taxId.label [inconsistency of terminology] substantive=True better=True
+  BEFORE: {name} / número de identificação fiscal (opcional)
+  AFTER: {name} / identificação fiscal (opcional)
+  REASON: Manter o termo genérico da fonte sem especificar 'número de' (NIF), conforme as instruções para mensagens genéricas.
+companies.meta [unnatural] substantive=True better=True
+  BEFORE: Conhecer e pesquisar empresas que estão a recrutar no setor do software e ERP.
+  AFTER: Conheça e pesquise empresas que estão a recrutar no setor do software e ERP.
+  REASON: O texto original usa o imperativo ('Conheça e pesquise'), não o infinitivo.
+companies.hero [unnatural] substantive=True better=True
+  BEFORE: Descobrir as empresas que estão a recrutar
+  AFTER: Conheça as empresas que estão a recrutar
+  REASON: O texto original usa o imperativo ('Conheça'), não o infinitivo.
+companies.state [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Estado (UF)
+  AFTER: Estado
+  REASON: A sigla UF (Unidade Federativa) é exclusiva do Brasil.
+companies.activeJobs [inconsistency of terminology] substantive=True better=True
+  BEFORE: {n} emprego(s) ativo(s)
+  AFTER: {n} oferta(s) ativa(s)
+  REASON: O termo preferencial para 'vaga' em pt-PT é 'oferta (de emprego)', não 'emprego'.
+companies.viewProfile [inconsistency of terminology] substantive=True better=True
+  BEFORE: Ver perfil e empregos →
+  AFTER: Ver perfil e ofertas →
+  REASON: O termo preferencial para 'vaga' em pt-PT é 'oferta', não 'emprego'.
+consent.body [inconsistency of terminology] substantive=True better=True
+  BEFORE: A sua conta já funciona aqui e pode candidatar-se às vagas. O seu currículo está privado: só as empresas das vagas a que se candidatar o veem. Pretende que as empresas aprovadas neste país também possam encontrar o seu perfil?
+  AFTER: A sua conta já funciona aqui e pode candidatar-se às ofertas. O seu currículo está privado: só as empresas das ofertas a que se candidatar o veem. Pretende que as empresas aprovadas neste país também possam encontrar o seu perfil?
+  REASON: Substituição de 'vagas' por 'ofertas' para manter a consistência em pt-PT.
+search.placeholder.query [inconsistency of terminology] substantive=True better=True
+  BEFORE: Função, tecnologia ou empresa
+  AFTER: Cargo, tecnologia ou empresa
+  REASON: A instrução pede para reservar 'função' para permissões de acesso (access role). Para vagas, usa-se 'cargo'.
+search.aria [unnatural] substantive=True better=True
+  BEFORE: Procurar empregos
+  AFTER: Procurar ofertas
+  REASON: A instrução pede para preferir 'ofertas (de emprego)' em vez de 'empregos' ou 'vagas'.
+search.heroButton [unnatural] substantive=True better=True
+  BEFORE: Procurar empregos
+  AFTER: Procurar ofertas
+  REASON: A instrução pede para preferir 'ofertas (de emprego)' em vez de 'empregos'.
+search.empty [unnatural] substantive=True better=True
+  BEFORE: Nenhum emprego encontrado com os filtros selecionados.
+  AFTER: Nenhuma oferta encontrada com os filtros selecionados.
+  REASON: A instrução pede para preferir 'ofertas (de emprego)' em vez de 'empregos'.
+company.ctaBody [unnatural] substantive=True better=True
+  BEFORE: Registar o CV e candidatar-se às vagas desta empresa.
+  AFTER: Registe o seu CV e candidate-se às ofertas de emprego desta empresa.
+  REASON: Uso do imperativo na terceira pessoa é mais adequado e direto para a chamada à ação, e 'vagas' deve ser adaptado para 'ofertas de emprego'.
+contact.lead [unnatural] substantive=True better=True
+  BEFORE: Selecionar o canal adequado para que o pedido seja encaminhado corretamente.
+  AFTER: Escolha o canal adequado para que o seu pedido seja encaminhado corretamente.
+  REASON: Uso do imperativo na terceira pessoa para manter a consistência com o tom direto da instrução.
+filter.companyPlaceholder [unnatural] substantive=True better=True
+  BEFORE: Introduzir o nome da empresa
+  AFTER: Introduza o nome da empresa
+  REASON: Uso do imperativo na terceira pessoa é preferível ao infinitivo para instruções diretas no placeholder.
+home.pro.title [unnatural] substantive=True better=True
+  BEFORE: Construir uma carreira com contexto.
+  AFTER: Construa uma carreira com contexto.
+  REASON: O original usa o imperativo para maior impacto na mensagem de marketing.
+home.co.title [unnatural] substantive=True better=True
+  BEFORE: Recrutar onde o setor se conecta.
+  AFTER: Contrate onde o setor se conecta.
+  REASON: O original usa o imperativo como chamada à ação direta.
+contact.privacyTitle [mistranslation] substantive=True better=True
+  BEFORE: Privacidade e RGPD
+  AFTER: Privacidade e LGPD
+  REASON: A instrução proíbe explicitamente substituir LGPD por RGPD.
+contact.privacyBody [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Direitos do titular, acesso, correção, oposição ou exclusão de dados.
+  AFTER: Direitos do titular, acesso, retificação, oposição ou eliminação de dados.
+  REASON: Em Portugal, os termos legais comuns são retificação e eliminação.
+about.meta [unnatural] substantive=True better=True
+  BEFORE: Conhecer o Jobs by Portal ERP e a sua ligação ao ecossistema de software e ERP.
+  AFTER: Conheça o Jobs by Portal ERP e a sua ligação ao ecossistema de software e ERP.
+  REASON: Uso do imperativo 'Conheça' para manter o tom do original em vez do infinitivo.
+areas.jobs [inconsistency of terminology] substantive=True better=True
+  BEFORE: {n} empregos
+  AFTER: {n} ofertas
+  REASON: Padronização do termo 'vagas' como 'ofertas' em pt-PT.
+areas.view [inconsistency of terminology] substantive=True better=True
+  BEFORE: Ver empregos
+  AFTER: Ver ofertas
+  REASON: Padronização do termo 'vagas' como 'ofertas' em pt-PT.
+areas.viewArrow [inconsistency of terminology] substantive=True better=True
+  BEFORE: Ver empregos →
+  AFTER: Ver ofertas →
+  REASON: Padronização do termo 'vagas' como 'ofertas' em pt-PT.
+about.companyBody [wrong register] substantive=True better=True
+  BEFORE: Publicar ofertas, organizar candidaturas e encontrar profissionais opt-in. Empresas do Programa de Membros podem integrar recrutamento, posicionamento e relacionamento no ecossistema.
+  AFTER: Publique ofertas, organize candidaturas e encontre profissionais opt-in. As empresas do Programa de Membros podem integrar recrutamento, posicionamento e relacionamento no ecossistema.
+  REASON: Uso de imperativo na terceira pessoa para instruções e adição de artigo para maior fluidez
+about.proBody [wrong register] substantive=True better=True
+  BEFORE: Encontrar ofertas adequadas à sua experiência, manter um CV estruturado e fazer avançar a sua carreira com acesso ao conteúdo e à comunidade do Portal ERP Pro.
+  AFTER: Encontre ofertas adequadas à sua experiência, mantenha um CV estruturado e avance na sua carreira com acesso ao conteúdo e à comunidade do Portal ERP Pro.
+  REASON: O original usa o imperativo, que é o tom correto e mais persuasivo para textos de marketing e apresentação, em vez do infinitivo.
+content.areasBody [unnatural] substantive=True better=True
+  BEFORE: Navegue pelas especialidades do mercado de software de gestão e encontre empregos relacionados.
+  AFTER: Navegue pelas especialidades do mercado de software de gestão e encontre ofertas de emprego relacionadas.
+  REASON: Preferência por 'ofertas de emprego' em vez de 'empregos' ou 'vagas' em pt-PT.
+content.salaryBody [unnatural] substantive=True better=True
+  BEFORE: Consulte referências de intervalos salariais e combine os valores com os filtros de empregos.
+  AFTER: Consulte referências de intervalos salariais e combine os valores com os filtros de ofertas de emprego.
+  REASON: Preferência por 'ofertas de emprego' em vez de 'empregos' em pt-PT.
+auth.candidate.phone [mistranslation] substantive=True better=True
+  BEFORE: Telemóvel
+  AFTER: Telefone
+  REASON: O original é 'Telefone' (geral), não 'Celular'. 'Telemóvel' restringe o significado.
+auth.reset.invalidDesc [unnatural] substantive=True better=True
+  BEFORE: Solicitar um novo link de recuperação.
+  AFTER: Solicite um novo link de recuperação.
+  REASON: O original usa o imperativo 'Solicite'. O uso do infinitivo aqui soa menos natural para uma instrução direta.
+tech.meta [unnatural] substantive=True better=True
+  BEFORE: Encontre empregos por tecnologia: SAP, Oracle, Protheus, Python, Java, React, Angular, AWS, Azure e muito mais.
+  AFTER: Encontre ofertas de emprego por tecnologia: SAP, Oracle, Protheus, Python, Java, React, Angular, AWS, Azure e muito mais.
+  REASON: Preferência por 'ofertas de emprego' em vez de 'empregos' no contexto de recrutamento em Portugal.
+tech.lead [unnatural] substantive=True better=True
+  BEFORE: Encontre empregos pela tecnologia que domina
+  AFTER: Encontre ofertas de emprego pela tecnologia que domina
+  REASON: Preferência por 'ofertas de emprego' em pt-PT.
+privacy.s2.body [unnatural] substantive=True better=True
+  BEFORE: Utilizamos esses dados para criar e proteger contas, publicar ofertas, permitir candidaturas, apresentar profissionais que tenham optado pela descoberta empresarial, operar comunicações essenciais, prevenir a fraude, manter auditoria e cumprir obrigações legais. O tratamento assenta na execução dos serviços solicitados, em interesses legítimos compatíveis, no cumprimento de obrigações e, quando aplicável, no consentimento.
+  AFTER: Utilizamos esses dados para criar e proteger contas, publicar ofertas, permitir candidaturas, apresentar profissionais que tenham optado por ser descobertos por empresas, operar comunicações essenciais, prevenir a fraude, manter auditoria e cumprir obrigações legais. O tratamento assenta na execução dos serviços solicitados, em interesses legítimos compatíveis, no cumprimento de obrigações e, quando aplicável, no consentimento.
+  REASON: 'Descoberta empresarial' é ambíguo e soa como se o candidato descobrisse empresas.
+auth.company.loginDesc [wrong register] substantive=True better=True
+  BEFORE: Gere ofertas e candidatos no site regional atual. A autorização permanece associada a este Host.
+  AFTER: Gerir ofertas e candidatos no site regional atual. A autorização permanece associada a este Host.
+  REASON: Uso de imperativo informal (tu) ou presente do indicativo; preferível o infinitivo para instruções impessoais.
+auth.company.registerTitle [wrong register] substantive=True better=True
+  BEFORE: Registar a empresa
+  AFTER: Registe a sua empresa
+  REASON: O original usa o imperativo com pronome possessivo ('Cadastre sua empresa'); 'Registe a sua empresa' mantém o tom de convite direto de forma educada.
+auth.company.done [wrong register] substantive=True better=True
+  BEFORE: O registo foi concluído. Aceder à área empresarial.
+  AFTER: O seu registo foi concluído. Aceda à sua área empresarial.
+  REASON: Após uma afirmação, a instrução direta deve usar o imperativo ('Aceda') em vez do infinitivo ('Aceder'), mantendo a consistência com o tratamento formal.
+privacy.s5.body [unnatural] substantive=True better=True
+  BEFORE: Mantemos dados durante a relação com a plataforma e pelo período necessário para segurança, exercício de direitos e obrigações legais. Aplicamos controlos de acesso por função, sessões revogáveis, âmbito regional, ligação HTTPS, cópias de segurança e trilhos de auditoria. Nenhuma medida elimina completamente os riscos, pelo que revemos continuamente os controlos.
+  AFTER: Mantemos dados durante a relação com a plataforma e pelo período necessário para segurança, exercício de direitos e obrigações legais. Aplicamos controlos de acesso por função, sessões revogáveis, âmbito regional, ligação HTTPS, cópias de segurança e pistas de auditoria. Nenhuma medida elimina completamente os riscos, pelo que revemos continuamente os controlos.
+  REASON: Em Portugal, o termo técnico para 'audit trails' é 'pistas de auditoria' ou 'registos de auditoria', não 'trilhos'.
+salaries.unavailable [inconsistency of terminology] substantive=False better=True
+  BEFORE: O guia salarial ainda não está disponível para este país.
+  AFTER: O guia de salários ainda não está disponível para este país.
+  REASON: Padronização com 'guia de salários' usado no título.
+cand.error.loadJobs [unnatural] substantive=True better=True
+  BEFORE: Não foi possível carregar os empregos.
+  AFTER: Não foi possível carregar as ofertas de emprego.
+  REASON: Em Portugal, o termo preferencial para 'vagas' neste contexto é 'ofertas de emprego'.
+auth.company.address [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Endereço
+  AFTER: Morada
+  REASON: Em Portugal, utiliza-se 'Morada' para o endereço físico de uma pessoa ou empresa.
+notfound.jobs [inconsistency of terminology] substantive=True better=True
+  BEFORE: Ver Empregos
+  AFTER: Ver Ofertas
+  REASON: Em Portugal, utiliza-se 'Ofertas' (de emprego) em vez de 'Empregos' para vagas.
+cand.tab.jobs [inconsistency of terminology] substantive=True better=True
+  BEFORE: Procurar empregos
+  AFTER: Procurar ofertas
+  REASON: Preferência por 'ofertas' em vez de 'empregos' ou 'vagas' conforme as instruções.
+cand.jobs.title [inconsistency of terminology] substantive=True better=True
+  BEFORE: Empregos disponíveis
+  AFTER: Ofertas disponíveis
+  REASON: Preferência por 'ofertas' em vez de 'empregos' conforme as instruções.
+cand.jobs.found [inconsistency of terminology] substantive=True better=True
+  BEFORE: {count} empregos encontrados
+  AFTER: {count} ofertas encontradas
+  REASON: Preferência por 'ofertas' em vez de 'empregos' conforme as instruções.
+terms.meta [mistranslation] substantive=True better=True
+  BEFORE: Condições de utilização do Jobs by Portal ERP para profissionais e empresas.
+  AFTER: Condições de utilização do Portal ERP Jobs para profissionais e empresas.
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs)
+privacy.meta [inconsistency of terminology] substantive=True better=True
+  BEFORE: Saiba como o Jobs by Portal ERP trata dados pessoais de candidatos e empresas.
+  AFTER: Saiba como o Portal ERP Jobs trata dados pessoais de candidatos e empresas.
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs), sem substituir por outra variante.
+privacy.eyebrow [mistranslation] substantive=True better=True
+  BEFORE: Privacidade e RGPD
+  AFTER: Privacidade e LGPD
+  REASON: Não se deve substituir a sigla LGPD por RGPD em mensagens genéricas, conforme as regras.
+cand.applications.jobFallback [unnatural] substantive=True better=True
+  BEFORE: Emprego #{id}
+  AFTER: Oferta #{id}
+  REASON: Em Portugal, o termo mais comum para 'vaga' é 'oferta' (de emprego).
+cand.privacy.description [unnatural] substantive=True better=True
+  BEFORE: Controlar se empresas aprovadas neste site podem encontrar o perfil.
+  AFTER: Controle se as empresas aprovadas neste site podem encontrar o seu perfil.
+  REASON: Uso do imperativo na terceira pessoa e pronome possessivo para instruções diretas ao utilizador.
+cand.profile.phone [mistranslation] substantive=True better=True
+  BEFORE: Telemóvel
+  AFTER: Telefone
+  REASON: A tradução literal de 'Telefone' é 'Telefone'. 'Telemóvel' equivale a 'Celular'.
+form.job.permissionNote [inconsistency of terminology] substantive=True better=True
+  BEFORE: O perfil do utilizador permite consultar ofertas, mas não criar nem editar publicações.
+  AFTER: A sua função permite consultar ofertas, mas não criar nem editar publicações.
+  REASON: O termo para 'papel' (access role) em pt-PT, segundo as regras, é 'função'.
+form.profile.permissionNote [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: O papel do utilizador permite consultar o perfil, mas apenas owners e administradores o podem alterar.
+  AFTER: A sua função permite consultar o perfil, mas apenas owners e administradores o podem alterar.
+  REASON: Uso de 'função' em vez de 'papel' para access role, conforme glossário.
+form.profile.regionNote [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Os dados legais são globais; a apresentação e o endereço pertencem ao site atual.
+  AFTER: Os dados legais são globais; a apresentação e a morada pertencem ao site atual.
+  REASON: Uso de 'morada' em vez de 'endereço' em pt-PT.
+form.profile.taxLabel [inconsistency of terminology] substantive=True better=True
+  BEFORE: NIF / identificação fiscal (opcional)
+  AFTER: CNPJ / identificação fiscal (opcional)
+  REASON: Manter o acrônimo original (CNPJ) em mensagens genéricas, sem adaptar para NIF.
+form.users.permission [unnatural] substantive=False better=True
+  BEFORE: O papel do utilizador permite usar a plataforma, mas apenas proprietários e administradores gerem membros.
+  AFTER: O seu papel permite usar a plataforma, mas apenas proprietários e administradores gerem membros.
+  REASON: O uso de 'O seu' é mais natural e direto em tratamento formal do que a perífrase 'O papel do utilizador'.
+form.logo.invalidType [unnatural] substantive=True better=True
+  BEFORE: Selecionar um logótipo em PNG, JPEG ou WebP.
+  AFTER: Selecione um logótipo em PNG, JPEG ou WebP.
+  REASON: Uso do imperativo formal para instruções completas, em vez do infinitivo.
+form.usersNotice.description [inconsistency of terminology] substantive=True better=True
+  BEFORE: A plataforma ainda não dispõe de uma API operacional para convites, papéis e remoção de membros. Por motivos de segurança, este ecrã não cria utilizadores fictícios nem grava dados no navegador.
+  AFTER: A plataforma ainda não dispõe de uma API operacional para convites, funções e remoção de membros. Por motivos de segurança, este ecrã não cria utilizadores fictícios nem grava dados no navegador.
+  REASON: O termo preferido para 'roles' de acesso em pt-PT é 'funções'.
+form.usersNotice.requirements [inconsistency of terminology] substantive=True better=True
+  BEFORE: Convites verificáveis, papéis owner/admin/hr/viewer, aceitação, auditoria e proteção do último proprietário têm de estar disponíveis no backend antes da ativação multiutilizador.
+  AFTER: Convites verificáveis, funções owner/admin/hr/viewer, aceitação, auditoria e proteção do último proprietário têm de estar disponíveis no backend antes da ativação multiutilizador.
+  REASON: O termo preferido para 'roles' de acesso em pt-PT é 'funções'.
+meta.form.newJob [unnatural] substantive=True better=True
+  BEFORE: Novo emprego
+  AFTER: Nova oferta
+  REASON: 'Novo emprego' soa como se a pessoa tivesse conseguido um emprego. Para 'vaga', usa-se 'oferta' ou 'oferta de emprego' em Portugal.
+meta.form.editJob [unnatural] substantive=True better=True
+  BEFORE: Editar emprego
+  AFTER: Editar oferta
+  REASON: Consistência com a tradução de 'vaga' para 'oferta' em Portugal.
+panel.shell.nav.jobs [unnatural] substantive=True better=True
+  BEFORE: Empregos
+  AFTER: Ofertas
+  REASON: Em portais de recrutamento em Portugal, 'vagas' traduz-se normalmente por 'ofertas' (de emprego).
+panel.jobs.loadError [inconsistency of terminology] substantive=True better=True
+  BEFORE: Não foi possível carregar os empregos.
+  AFTER: Não foi possível carregar as ofertas.
+  REASON: Preferência pelo termo 'ofertas' em vez de 'empregos' para vagas em pt-PT.
+panel.jobs.toggleError [inconsistency of terminology] substantive=True better=True
+  BEFORE: Não foi possível alterar o emprego.
+  AFTER: Não foi possível alterar a oferta.
+  REASON: Preferência pelo termo 'oferta' em vez de 'emprego' para traduzir vaga em pt-PT.
+panel.jobs.deleted [inconsistency of terminology] substantive=True better=True
+  BEFORE: Emprego eliminado.
+  AFTER: Oferta eliminada.
+  REASON: Preferência pelo termo 'oferta' em vez de 'emprego' para vaga em pt-PT.
+panel.jobs.deleteError [inconsistency of terminology] substantive=True better=True
+  BEFORE: Não foi possível eliminar o emprego.
+  AFTER: Não foi possível eliminar a oferta.
+  REASON: Preferência pelo termo 'oferta' em vez de 'emprego' para vaga em pt-PT.
+panel.jobs.deleteConfirm [inconsistency of terminology] substantive=True better=True
+  BEFORE: Eliminar definitivamente o emprego “{title}”?
+  AFTER: Eliminar definitivamente a oferta “{title}”?
+  REASON: Preferência pelo termo 'oferta' em vez de 'emprego' para vaga em pt-PT.
+panel.candidates.description [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Listagem agregada das candidaturas recebidas para as vagas da empresa.
+  AFTER: Listagem agregada das candidaturas recebidas para as ofertas da empresa.
+  REASON: Em Portugal prefere-se 'ofertas' (de emprego) em vez de 'vagas'.
+panel.candidates.allJobs [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Todas as vagas
+  AFTER: Todas as ofertas
+  REASON: Em Portugal prefere-se 'ofertas' em vez de 'vagas'.
+panel.candidates.jobFallback [Brazilianism in pt-PT] substantive=True better=True
+  BEFORE: Emprego #{id}
+  AFTER: Oferta #{id}
+  REASON: Em Portugal prefere-se 'oferta' em vez de 'vaga' ou 'emprego' neste contexto.
+panel.dashboard.card.totalJobs [unnatural] substantive=True better=True
+  BEFORE: Empregos registados
+  AFTER: Ofertas registadas
+  REASON: Em Portugal, utiliza-se 'ofertas (de emprego)' em vez de 'empregos' para vagas.
+panel.dashboard.card.activeJobs [unnatural] substantive=True better=True
+  BEFORE: Empregos ativos
+  AFTER: Ofertas ativas
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.card.pausedJobs [unnatural] substantive=True better=True
+  BEFORE: Empregos em pausa
+  AFTER: Ofertas pausadas
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.companyFallback [mistranslation] substantive=True better=True
+  BEFORE: A empresa
+  AFTER: A sua empresa
+  REASON: Faltou o pronome possessivo para manter o sentido de 'Sua empresa'.
+panel.dashboard.approvedHint [unnatural] substantive=True better=True
+  BEFORE: A sua empresa pode publicar empregos e aceder ao ATS.
+  AFTER: A sua empresa pode publicar ofertas e aceder ao ATS.
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.approvalHint [unnatural] substantive=True better=True
+  BEFORE: É possível consultar o painel e editar o perfil, mas empregos e candidatos dependem de aprovação regional.
+  AFTER: É possível consultar o painel e editar o perfil, mas ofertas e candidatos dependem de aprovação regional.
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.description [unnatural] substantive=True better=True
+  BEFORE: Acompanhe empregos e candidaturas do site atual.
+  AFTER: Acompanhe ofertas e candidaturas do site atual.
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.recentJobs [unnatural] substantive=True better=True
+  BEFORE: Empregos recentes
+  AFTER: Ofertas recentes
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.viewAll [mistranslation] substantive=True better=True
+  BEFORE: Ver todos
+  AFTER: Ver todas
+  REASON: Deve concordar no feminino com 'ofertas' (vagas).
+panel.dashboard.empty [unnatural] substantive=True better=True
+  BEFORE: Nenhum emprego registado.
+  AFTER: Nenhuma oferta registada.
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+panel.dashboard.publish [unnatural] substantive=True better=True
+  BEFORE: Publicar emprego
+  AFTER: Publicar oferta
+  REASON: Em Portugal, utiliza-se 'ofertas' em vez de 'empregos' para vagas.
+bff.csrfRetry [wrong register] substantive=True better=True
+  BEFORE: Validação CSRF inválida. Atualizar a página e tentar novamente.
+  AFTER: Validação CSRF inválida. Atualize a página e tente novamente.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Atualize/tente) em vez do infinitivo.
+bff.sessionExpired [wrong register] substantive=True better=True
+  BEFORE: Sessão expirada. Iniciar sessão novamente.
+  AFTER: Sessão expirada. Inicie sessão novamente.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Inicie) em vez do infinitivo.
+panel.talent.resultCount [unnatural] substantive=True better=True
+  BEFORE: {count} profissional(ais) encontrado(s)
+  AFTER: {count} profissional(is) encontrado(s)
+  REASON: O plural de profissional é profissionais, logo a terminação entre parênteses deve ser (is).
+bff.logoMultipartRequired [unnatural] substantive=True better=True
+  BEFORE: Enviar o logótipo como multipart/form-data.
+  AFTER: Envie o logótipo como multipart/form-data.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Envie) em vez do infinitivo.
+bff.logoSingleFile [unnatural] substantive=True better=True
+  BEFORE: Enviar apenas um ficheiro no campo logótipo.
+  AFTER: Envie apenas um ficheiro no campo logótipo.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Envie) em vez do infinitivo.
+bff.logoType [unnatural] substantive=True better=True
+  BEFORE: Selecionar um logótipo em PNG, JPEG ou WebP.
+  AFTER: Selecione um logótipo em PNG, JPEG ou WebP.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Selecione) em vez do infinitivo.
+bff.logoValidationFailed [unnatural] substantive=True better=True
+  BEFORE: Não foi possível validar o logótipo. Utilizar PNG, JPEG ou WebP até 2 MB.
+  AFTER: Não foi possível validar o logótipo. Utilize PNG, JPEG ou WebP de até 2 MB.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Utilize) em vez do infinitivo.
+bff.logoChangeFailed [unnatural] substantive=True better=True
+  BEFORE: Não foi possível alterar o logótipo. Tentar novamente.
+  AFTER: Não foi possível alterar o logótipo. Tente novamente.
+  REASON: Instruções diretas devem usar o imperativo na terceira pessoa (Tente) em vez do infinitivo.
+jobpres.confidential [unnatural] substantive=False better=True
+  BEFORE: Empresa confidencial
+  AFTER: Empresa Confidencial
+  REASON: Manter a capitalização da fonte para nomes próprios ou rótulos de destaque.
+jobpres.contract.freelance [mistranslation] substantive=True better=True
+  BEFORE: Freelancer
+  AFTER: Freelance
+  REASON: Refere-se ao tipo de contrato (freelance) e não ao profissional (freelancer).
+jobpres.contract.contractor [mistranslation] substantive=True better=True
+  BEFORE: Prestador de serviços
+  AFTER: Contrato
+  REASON: A tradução deve corresponder exatamente ao texto de origem 'Contrato', independentemente do nome da chave.
+form.roleCode.owner [inconsistency of terminology] substantive=True better=True
+  BEFORE: proprietário
+  AFTER: owner
+  REASON: O termo 'owner' foi mantido em inglês no original, indicando que atua como um identificador técnico ou jargão corporativo que não deve ser traduzido.
+
+=== es ===
+footer.areas [unnatural] substantive=True better=True
+  BEFORE: Áreas de actuación
+  AFTER: Áreas de especialización
+  REASON: En español, 'áreas de actuación' pode soar a artes cênicas; 'áreas de especialización' é o termo correto para o âmbito profissional.
+companies.site [unnatural] substantive=False better=True
+  BEFORE: Sitio
+  AFTER: Sitio web
+  REASON: 'Sitio' isolado pode ser ambíguo; 'Sitio web' é o termo padrão para websites.
+consent.title [wrong register] substantive=True better=True
+  BEFORE: Te damos la bienvenida a este país
+  AFTER: Bienvenido(a) a este país
+  REASON: Evitar o tuteo ('Te damos') para manter a formalidade e consistência, além de alinhar com o original 'Bem-vindo(a)'.
+consent.body [wrong register] substantive=True better=True
+  BEFORE: Tu cuenta ya funciona aquí y puedes postularte a las vacantes. Tu currículum es privado: solo lo ven las empresas de las vacantes a las que te postules. ¿Quieres que las empresas aprobadas en este país también puedan encontrar tu perfil?
+  AFTER: Su cuenta ya funciona aquí y puede postularse a las vacantes. Su currículum es privado: solo lo ven las empresas de las vacantes a las que se postule. ¿Desea que las empresas aprobadas en este país también puedan encontrar su perfil?
+  REASON: Ajustado para o tratamento formal ('usted') em vez de 'tú', conforme as regras.
+contract.contractor [mistranslation] substantive=True better=True
+  BEFORE: Contrato
+  AFTER: Contratista
+  REASON: A chave refere-se ao profissional 'contractor' (prestador de serviços), não ao documento 'contrato'.
+job.signInToApply [unnatural] substantive=True better=True
+  BEFORE: Inicie sesión o cree su cuenta para postular.
+  AFTER: Inicie sesión o cree su cuenta para postularse.
+  REASON: O verbo 'postularse' é a forma preferida e mais neutra para candidaturas a vagas.
+company.ctaBody [unnatural] substantive=True better=True
+  BEFORE: Registrar su currículum y postularse a las vacantes de esta empresa.
+  AFTER: Registre su currículum y postúlese a las vacantes de esta empresa.
+  REASON: Uso del imperativo formal (usted) en lugar del infinitivo para llamadas a la acción directas.
+contact.meta [mistranslation] substantive=True better=True
+  BEFORE: Canales de contacto de Jobs by Portal ERP para empresas, profesionales y privacidad.
+  AFTER: Canales de contacto de Portal ERP Jobs para empresas, profesionales y privacidad.
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs).
+contact.h1 [mistranslation] substantive=True better=True
+  BEFORE: Hable con Jobs by Portal ERP
+  AFTER: Hable con Portal ERP Jobs
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs).
+contact.lead [unnatural] substantive=True better=True
+  BEFORE: Elegir el canal adecuado para que su solicitud sea dirigida correctamente.
+  AFTER: Elija el canal adecuado para que su solicitud sea dirigida correctamente.
+  REASON: Uso del imperativo formal (usted) en lugar del infinitivo para instrucciones directas.
+level.pleno [mistranslation] substantive=True better=True
+  BEFORE: Pleno
+  AFTER: Intermedio
+  REASON: Em espanhol, o nível de senioridade equivalente a 'pleno' é 'Intermedio'. 'Pleno' não é usado com esse sentido.
+home.areas.title [unnatural] substantive=True better=True
+  BEFORE: Explorar por área de actuación
+  AFTER: Explorar por área de especialización
+  REASON: 'Área de actuación' é um decalque do português; 'área de especialización' é o termo mais natural em espanhol.
+home.pro.title [unnatural] substantive=True better=True
+  BEFORE: Construir una carrera con contexto.
+  AFTER: Construya una carrera con contexto.
+  REASON: El original usa el imperativo para mayor impacto en el mensaje de marketing.
+home.co.title [unnatural] substantive=True better=True
+  BEFORE: Contratar donde el sector se conecta.
+  AFTER: Contrate donde el sector se conecta.
+  REASON: El original usa el imperativo como llamado a la acción directo.
+home.co.text [wrong register] substantive=True better=True
+  BEFORE: Publicar vacantes, fortalecer su marca empleadora y encontrar profesionales que conocen el mercado de software.
+  AFTER: Publique vacantes, fortalezca su marca empleadora y encuentre profesionales que conocen el mercado de software.
+  REASON: Mistura de infinitivo com pronome 'su' (usted); o uso do imperativo formal é o correto.
+areas.meta [wrong register] substantive=True better=True
+  BEFORE: Explorar vacantes por área de especialización en el sector de software y ERP. Desarrollo, Consultoría, DevOps, Datos, Seguridad y más.
+  AFTER: Explore vacantes por área de especialización en el sector de software y ERP. Desarrollo, Consultoría, DevOps, Datos, Seguridad y más.
+  REASON: Uso do imperativo formal (usted) em vez do infinitivo para manter a consistência nas instruções.
+areas.hero [wrong register] substantive=True better=True
+  BEFORE: Explorar vacantes por área de especialización
+  AFTER: Explore vacantes por área de especialización
+  REASON: Uso do imperativo formal (usted) em vez do infinitivo para manter a consistência nas instruções.
+areas.viewArrow [unnatural] substantive=False better=False
+  BEFORE: Ver Vacantes →
+  AFTER: Ver vacantes →
+  REASON: Ajuste de maiúsculas/minúsculas para seguir a norma do espanhol (sentence case).
+about.companyBody [wrong register] substantive=True better=True
+  BEFORE: Publicar vacantes, organizar postulaciones y encontrar profesionales opt-in. Las empresas del Programa de Miembros pueden integrar reclutamiento, posicionamiento y relacionamiento en el ecosistema.
+  AFTER: Publique vacantes, organice postulaciones y encuentre profesionales opt-in. Las empresas del Programa de Miembros pueden integrar reclutamiento, posicionamiento y relacionamiento en el ecosistema.
+  REASON: Uso de imperativo formal (usted) en lugar de infinitivo para instrucciones completas
+content.techBody [wrong register] substantive=True better=True
+  BEFORE: Explorar oportunidades en SAP, TOTVS, Oracle, desarrollo, cloud y otras competencias.
+  AFTER: Explore oportunidades en SAP, TOTVS, Oracle, desarrollo, cloud y otras competencias.
+  REASON: Uso de imperativo formal (usted) en lugar de infinitivo para instrucciones completas
+about.proBody [wrong register] substantive=True better=True
+  BEFORE: Encontrar vacantes afines a su experiencia, mantener un currículum estructurado y avanzar su carrera con acceso al contenido y a la comunidad de Portal ERP Pro.
+  AFTER: Encuentre vacantes afines a su experiencia, mantenga un currículum estructurado y avance en su carrera con acceso al contenido y a la comunidad de Portal ERP Pro.
+  REASON: O original usa o imperativo. O infinitivo soa impessoal e inadequado para um texto de marketing direcionado ao usuário.
+terms.s5.body [mistranslation] substantive=True better=True
+  BEFORE: Mantener la titularidad de los contenidos que proporcione y conceder a la plataforma la autorización necesaria para almacenarlos, procesarlos y exhibirlos conforme a las funcionalidades elegidas. Las marcas, interfaces, textos editoriales y tecnología de Portal ERP permanecen protegidas por sus respectivos derechos.
+  AFTER: Usted mantiene la titularidad de los contenidos que proporciona y concede a la plataforma la autorización necesaria para almacenarlos, procesarlos y exhibirlos conforme a las funcionalidades elegidas. Las marcas, interfaces, textos editoriales y tecnología de Portal ERP permanecen protegidas por sus respectivos derechos.
+  REASON: Os verbos 'Mantener' e 'conceder' foram traduzidos no infinitivo, perdendo o sentido de afirmação do original ('Você mantém... e concede').
+auth.passwordWeak [wrong register] substantive=True better=True
+  BEFORE: Usa al menos 8 caracteres, mayúscula, minúscula y número.
+  AFTER: Utilice al menos 8 caracteres, mayúscula, minúscula y número.
+  REASON: Uso de tratamento formal (usted) para consistência nas instruções
+auth.signIn [inconsistency of terminology] substantive=True better=True
+  BEFORE: Ingresar
+  AFTER: Iniciar sesión
+  REASON: A regra do prompt pede explicitamente para preferir 'iniciar sesión'
+auth.signingIn [inconsistency of terminology] substantive=True better=True
+  BEFORE: Ingresando...
+  AFTER: Iniciando sesión...
+  REASON: A regra do prompt pede explicitamente para preferir 'iniciar sesión'
+auth.backToLogin [unnatural] substantive=True better=True
+  BEFORE: Volver al acceso
+  AFTER: Volver al inicio de sesión
+  REASON: Terminologia mais padrão e consistente com 'iniciar sesión'
+auth.noAccount [wrong register] substantive=True better=True
+  BEFORE: ¿Aún no tienes una cuenta?
+  AFTER: ¿Aún no tiene una cuenta?
+  REASON: Uso de tratamento formal (usted) para evitar misturar tú e usted
+auth.hasAccount [wrong register] substantive=True better=True
+  BEFORE: ¿Ya tienes cuenta?
+  AFTER: ¿Ya tiene cuenta?
+  REASON: Uso de tratamento formal (usted) para evitar misturar tú e usted
+content.areasTitle [unnatural] substantive=True better=True
+  BEFORE: Áreas de actuación
+  AFTER: Áreas de especialización
+  REASON: Tradução literal; 'áreas de especialización' é mais natural em espanhol para áreas de atuação profissional.
+content.areasBody [wrong register] substantive=True better=True
+  BEFORE: Navegar por las especialidades del mercado de software de gestión y encontrar vacantes relacionadas.
+  AFTER: Navegue por las especialidades del mercado de software de gestión y encuentre vacantes relacionadas.
+  REASON: Uso do imperativo formal (usted) em vez do infinitivo para manter a consistência nas instruções da interface.
+content.salaryBody [wrong register] substantive=True better=True
+  BEFORE: Consultar referencias de rangos salariales y combinar los valores con los filtros de vacantes.
+  AFTER: Consulte referencias de rangos salariales y combine los valores con los filtros de vacantes.
+  REASON: Uso do imperativo formal (usted) em vez do infinitivo para manter a consistência nas instruções.
+auth.candidate.loginDesc [wrong register] substantive=True better=True
+  BEFORE: Ingresa con tu cuenta del sitio regional actual.
+  AFTER: Inicie sesión con su cuenta vinculada al sitio regional actual.
+  REASON: Uso de 'tú' (ingresa/tu) en lugar de 'usted' (inicie/su).
+auth.candidate.registerDesc [wrong register] substantive=True better=True
+  BEFORE: Tu cuenta usará el idioma, país y moneda de este sitio.
+  AFTER: Su cuenta usará el idioma, país y moneda de este sitio.
+  REASON: Uso de 'tu' en lugar de 'su' (usted).
+auth.forgotDesc [wrong register] substantive=True better=True
+  BEFORE: Te enviaremos un enlace seguro si la cuenta existe.
+  AFTER: Enviaremos un enlace seguro si la cuenta existe.
+  REASON: Uso de 'te' (tú) en lugar de un tono formal o neutro.
+auth.reset.wait [wrong register] substantive=True better=True
+  BEFORE: Espera un momento.
+  AFTER: Espere un momento.
+  REASON: Uso de 'espera' (tú) en lugar de 'espere' (usted).
+auth.reset.invalidDesc [wrong register] substantive=True better=True
+  BEFORE: Solicita un nuevo enlace de recuperación.
+  AFTER: Solicite un nuevo enlace de recuperación.
+  REASON: Uso de 'solicita' (tú) en lugar de 'solicite' (usted).
+content.intelBody [unnatural] substantive=True better=True
+  BEFORE: Acompañar noticias, análisis y contenido editorial especializado del mercado de ERP y software.
+  AFTER: Siga noticias, análisis y contenido editorial especializado en el mercado de ERP y software.
+  REASON: Uso do infinitivo e tradução literal de 'acompanhar'; 'Siga' no imperativo formal é mais natural.
+tech.meta [wrong register] substantive=True better=True
+  BEFORE: Encontrar vacantes por tecnología: SAP, Oracle, Protheus, Python, Java, React, Angular, AWS, Azure y mucho más.
+  AFTER: Encuentre vacantes por tecnología: SAP, Oracle, Protheus, Python, Java, React, Angular, AWS, Azure y mucho más.
+  REASON: Uso do imperativo formal (usted) em vez do infinitivo, alinhado com a instrução do original.
+tech.lead [wrong register] substantive=True better=True
+  BEFORE: Encontrar vacantes por la tecnología que domina
+  AFTER: Encuentre vacantes por la tecnología que domina
+  REASON: Uso do imperativo formal (usted) em vez do infinitivo.
+privacy.s2.body [unnatural] substantive=True better=True
+  BEFORE: Usamos estos datos para crear y proteger cuentas, publicar vacantes, viabilizar postulaciones, presentar profesionales que hayan optado por el descubrimiento empresarial, operar comunicaciones esenciales, prevenir fraudes, mantener auditoría y cumplir obligaciones legales. El tratamiento se basa en la ejecución de los servicios solicitados, en intereses legítimos compatibles, en el cumplimiento de obligaciones y, cuando corresponda, en el consentimiento.
+  AFTER: Usamos estos datos para crear y proteger cuentas, publicar vacantes, viabilizar postulaciones, presentar profesionales que hayan optado por ser descubiertos por empresas, operar comunicaciones esenciales, prevenir fraudes, mantener auditoría y cumplir obligaciones legales. El tratamiento se basa en la ejecución de los servicios solicitados, en intereses legítimos compatibles, en el cumplimiento de obligaciones y, cuando corresponda, en el consentimiento.
+  REASON: 'Descubrimiento empresarial' es ambiguo y suena a que el candidato descubre empresas.
+auth.company.loginDesc [wrong register] substantive=True better=True
+  BEFORE: Administrar vacantes y candidatos en el sitio regional actual. La autorización permanece vinculada a este Host.
+  AFTER: Administre vacantes y candidatos en el sitio regional actual. La autorización permanece vinculada a este Host.
+  REASON: Uso de infinitivo en lugar de imperativo formal (usted) para instrucciones completas.
+auth.company.forgotDesc [wrong register] substantive=True better=True
+  BEFORE: Indicar el correo de la cuenta. La respuesta no confirma si la dirección está registrada.
+  AFTER: Indique el correo de la cuenta. La respuesta no confirma si la dirección está registrada.
+  REASON: Uso de infinitivo en lugar de imperativo formal (usted) para instrucciones completas.
+auth.company.registerTitle [wrong register] substantive=True better=True
+  BEFORE: Registrar su empresa
+  AFTER: Registre su empresa
+  REASON: El original usa el imperativo ('Cadastre'). Mezclar infinitivo con el posesivo 'su' suena menos natural que usar el imperativo formal 'Registre'.
+auth.company.done [wrong register] substantive=True better=True
+  BEFORE: Su registro se completó. Acceder a su área empresarial.
+  AFTER: Su registro se completó. Acceda a su área empresarial.
+  REASON: Como instrucción directa después de una afirmación, se debe usar el imperativo formal ('Acceda') en lugar del infinitivo ('Acceder').
+privacy.s4.title [mistranslation] substantive=True better=True
+  BEFORE: Compartimiento y operadores
+  AFTER: Uso compartido y operadores
+  REASON: "Compartimiento" significa compartimento (espaço físico). O termo correto para partilha de dados é "Uso compartido" ou "Compartición".
+salaries.meta [unnatural] substantive=True better=True
+  BEFORE: Guía de salarios del mercado de software y ERP. Descubrir rangos salariales por puesto, tecnología y nivel de experiencia.
+  AFTER: Guía de salarios del mercado de software y ERP. Descubra rangos salariales por puesto, tecnología y nivel de experiencia.
+  REASON: Uso do infinitivo 'Descubrir' em vez do imperativo 'Descubra', como no original.
+salaries.lead [unnatural] substantive=True better=True
+  BEFORE: Descubrir rangos salariales del mercado de software y ERP
+  AFTER: Descubra rangos salariales del mercado de software y ERP
+  REASON: Uso do infinitivo 'Descubrir' em vez do imperativo 'Descubra', como no original.
+legal.helpLink [mistranslation] substantive=True better=True
+  BEFORE: Hablar con Jobs by Portal ERP
+  AFTER: Hable con Portal ERP Jobs
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs). Além disso, ajustado para o imperativo.
+cand.application.sent [inconsistency of terminology] substantive=True better=True
+  BEFORE: Candidatura enviada con éxito.
+  AFTER: Postulación enviada con éxito.
+  REASON: Padronização do termo 'candidatura' para 'postulación' conforme as regras do projeto.
+cand.error.apply [inconsistency of terminology] substantive=True better=True
+  BEFORE: No fue posible enviar la candidatura.
+  AFTER: No fue posible enviar la postulación.
+  REASON: Padronização do termo 'candidatura' para 'postulación' conforme as regras do projeto.
+cand.application.withdrawn [inconsistency of terminology] substantive=True better=True
+  BEFORE: Candidatura retirada.
+  AFTER: Postulación retirada.
+  REASON: Padronização do termo 'candidatura' para 'postulación' conforme as regras do projeto.
+cand.error.withdraw [inconsistency of terminology] substantive=True better=True
+  BEFORE: No fue posible retirar la candidatura.
+  AFTER: No fue posible retirar la postulación.
+  REASON: Padronização do termo 'candidatura' para 'postulación' conforme as regras do projeto.
+notfound.home [unnatural] substantive=True better=True
+  BEFORE: Ir a Home
+  AFTER: Ir al inicio
+  REASON: 'Inicio' é o termo padrão em espanhol para 'Home'.
+terms.s1.body [mistranslation] substantive=True better=True
+  BEFORE: La plataforma conecta a profesionales y empresas del mercado de software y ERP. Ofrece perfiles profesionales, currículum, publicación y búsqueda de vacantes, postulaciones, gestión de procesos de selección y recursos relacionados con el ecosistema Portal ERP.
+  AFTER: La plataforma conecta a profesionales y empresas del mercado de software y ERP. Ofrece perfiles profesionales, currículos, publicación y búsqueda de vacantes, postulaciones, gestión de procesos de selección y recursos relacionados con el ecosistema Portal ERP.
+  REASON: O termo 'currículos' deve estar no plural para concordar com o original e com 'perfiles profesionales'.
+terms.s2.body [mistranslation] substantive=True better=True
+  BEFORE: Proporcionar información veraz, mantener sus credenciales confidenciales y usar la cuenta solo para fines legítimos. Las empresas son responsables por sus usuarios, vacantes, criterios y comunicaciones. Los profesionales son responsables de la veracidad del currículum y de las postulaciones.
+  AFTER: Debe proporcionar información veraz, mantener sus credenciales confidenciales y usar la cuenta solo para fines legítimos. Las empresas son responsables por sus usuarios, vacantes, criterios y comunicaciones. Los profesionales son responsables de la veracidad del currículum y de las postulaciones.
+  REASON: Faltava o verbo conjugado 'Debe' para corresponder a 'Você deve' do original.
+terms.s3.body [unnatural] substantive=True better=True
+  BEFORE: Se prohíbe practicar discriminación ilícita, fraude, acoso, recolección automatizada no autorizada, explotación de vulnerabilidades, compartición indebida de datos, publicación de vacantes inexistentes o cualquier uso contrario a la ley y a la buena fe.
+  AFTER: Se prohíbe practicar discriminación ilícita, fraude, acoso, recolección automatizada no autorizada, explotación de vulnerabilidades, uso compartido indebido de datos, publicación de vacantes inexistentes o cualquier uso contrario a la ley y a la buena fe.
+  REASON: 'Uso compartido' é a tradução padrão e mais natural para 'compartilhamento' em interfaces.
+cand.tab.applications [inconsistency of terminology] substantive=True better=True
+  BEFORE: Candidaturas
+  AFTER: Postulaciones
+  REASON: Padronização para 'postulación' conforme as instruções.
+cand.logout [inconsistency of terminology] substantive=True better=True
+  BEFORE: Salir
+  AFTER: Cerrar sesión
+  REASON: Preferência por 'cerrar sesión' em vez de 'salir' conforme as instruções.
+privacy.s8.body [unnatural] substantive=True better=True
+  BEFORE: Enviar solicitudes de privacidad a {email}. Consulte también la {policy} y nuestros {terms}.
+  AFTER: Envíe solicitudes de privacidad a {email}. Consulte también la {policy} y nuestros {terms}.
+  REASON: Inconsistência de modo verbal (infinitivo 'Enviar' vs imperativo 'Consulte')
+auth.email [inconsistency of terminology] substantive=True better=True
+  BEFORE: Email
+  AFTER: Correo electrónico
+  REASON: A regra de estilo para espanhol neutro prefere 'correo electrónico' em vez de 'email'.
+cand.resume.educations [unnatural] substantive=True better=True
+  BEFORE: Formaciones
+  AFTER: Educación
+  REASON: Em espanhol, a seção de currículo correspondente a formações é 'Educación' ou 'Formación académica', o plural 'Formaciones' soa como cursos isolados.
+cand.privacy.description [unnatural] substantive=True better=True
+  BEFORE: Controlar si las empresas aprobadas en este sitio pueden encontrar su perfil.
+  AFTER: Controle si las empresas aprobadas en este sitio pueden encontrar su perfil.
+  REASON: Uso del imperativo (usted) en lugar del infinitivo para instrucciones completas.
+form.job.level [unnatural] substantive=True better=True
+  BEFORE: Senioridad
+  AFTER: Nivel de experiencia
+  REASON: 'Senioridad' é um decalque do inglês pouco natural em espanhol; 'Nivel de experiencia' é o termo padrão e neutro.
+form.job.skillsHint [unnatural] substantive=True better=True
+  BEFORE: Usar Ctrl/Cmd para seleccionar más de una competencia. La selección reemplaza la lista actual al guardar.
+  AFTER: Use Ctrl/Cmd para seleccionar más de una competencia. La selección reemplaza la lista actual al guardar.
+  REASON: Instruções completas devem usar o imperativo formal (usted) em vez do infinitivo, conforme as regras.
+form.job.regionNote [unnatural] substantive=True better=True
+  BEFORE: País y moneda se determinan por el sitio regional. La empresa se infiere de la sesión en el servidor.
+  AFTER: El país y la moneda se determinan por el sitio regional. La empresa se infiere de la sesión en el servidor.
+  REASON: Em espanhol, é mais natural e gramaticalmente correto incluir os artigos definidos no início da frase.
+form.uninformed [unnatural] substantive=True better=True
+  BEFORE: No informado
+  AFTER: No especificado
+  REASON: 'No especificado' é mais natural em espanhol para dados não preenchidos.
+form.profile.site [unnatural] substantive=True better=True
+  BEFORE: Sitio: {site}
+  AFTER: Sitio web: {site}
+  REASON: 'Sitio web' é a forma mais comum e clara em espanhol.
+form.logo.registrationNote [inconsistency of terminology] substantive=True better=True
+  BEFORE: La selección no envía el archivo; el logo se enviará después de crear la cuenta.
+  AFTER: La selección no envía el archivo; el logotipo se enviará después de crear la cuenta.
+  REASON: As instruções pedem o uso de 'logotipo' em espanhol.
+form.logo.permission [inconsistency of terminology] substantive=True better=True
+  BEFORE: Solo owners y administradores autorizados pueden cambiar el logo.
+  AFTER: Solo owners y administradores autorizados pueden cambiar el logotipo.
+  REASON: As instruções pedem o uso de 'logotipo' em espanhol.
+form.logo.profileNote [inconsistency of terminology] substantive=True better=True
+  BEFORE: El logo se guarda por separado de la información empresarial.
+  AFTER: El logotipo se guarda por separado de la información empresarial.
+  REASON: As instruções pedem o uso de 'logotipo' em espanhol.
+form.logo.selectAnother [inconsistency of terminology] substantive=True better=True
+  BEFORE: Seleccionar otro logo
+  AFTER: Seleccionar otro logotipo
+  REASON: As instruções pedem o uso de 'logotipo' em espanhol.
+form.logo.preview [inconsistency of terminology] substantive=True better=True
+  BEFORE: Vista previa del nuevo logo
+  AFTER: Vista previa del nuevo logotipo
+  REASON: As instruções pedem o uso de 'logotipo' em espanhol.
+form.logo.remove [inconsistency of terminology] substantive=True better=True
+  BEFORE: Eliminar logo actual
+  AFTER: Eliminar logotipo actual
+  REASON: As instruções pedem o uso de 'logotipo' em espanhol.
+form.users.deliveryUnavailable [unnatural] substantive=True better=True
+  BEFORE: Envío de correo electrónico no disponible: compartir este enlace directamente con la persona invitada.
+  AFTER: Envío de correo electrónico no disponible: comparta este enlace directamente con la persona invitada.
+  REASON: Para instrucciones completas se debe usar el imperativo formal (comparta), no el infinitivo.
+form.users.invitedLink [unnatural] substantive=True better=True
+  BEFORE: Invitación creada. Copiar el enlace seguro a continuación.
+  AFTER: Invitación creada. Copie el enlace seguro a continuación.
+  REASON: Para instrucciones completas se debe usar el imperativo formal (Copie), no el infinitivo.
+form.users.renewed [unnatural] substantive=True better=True
+  BEFORE: Invitación renovada. Copiar el nuevo enlace.
+  AFTER: Invitación renovada. Copie el nuevo enlace.
+  REASON: Para instrucciones completas se debe usar el imperativo formal (Copie), no el infinitivo.
+form.logo.title [unnatural] substantive=False better=True
+  BEFORE: Logo de la empresa
+  AFTER: Logotipo de la empresa
+  REASON: Preferência pelo termo 'logotipo' conforme o guia de estilo.
+form.logo.select [unnatural] substantive=False better=True
+  BEFORE: Seleccionar logo
+  AFTER: Seleccionar logotipo
+  REASON: Preferência pelo termo 'logotipo' conforme o guia de estilo.
+form.logo.upload [unnatural] substantive=False better=True
+  BEFORE: Subir logo
+  AFTER: Subir logotipo
+  REASON: Preferência pelo termo 'logotipo' conforme o guia de estilo.
+form.wait [unnatural] substantive=True better=True
+  BEFORE: Esperar...
+  AFTER: Espere...
+  REASON: Uso do imperativo formal para mensagens de estado, em vez do infinitivo.
+form.logo.invalidType [unnatural] substantive=True better=True
+  BEFORE: Seleccionar un logo en PNG, JPEG o WebP.
+  AFTER: Seleccione un logotipo en PNG, JPEG o WebP.
+  REASON: Uso do imperativo formal (usted) para instruções completas e 'logotipo' conforme o guia.
+form.logo.empty [unnatural] substantive=False better=True
+  BEFORE: El archivo del logo está vacío.
+  AFTER: El archivo del logotipo está vacío.
+  REASON: Preferência pelo termo 'logotipo' conforme o guia de estilo.
+form.logo.tooLarge [unnatural] substantive=False better=True
+  BEFORE: El logo debe tener hasta 2 MB.
+  AFTER: El logotipo debe tener hasta 2 MB.
+  REASON: Preferência pelo termo 'logotipo' conforme o guia de estilo.
+form.invitation.login [inconsistency of terminology] substantive=True better=True
+  BEFORE: Acceder al área empresarial
+  AFTER: Iniciar sesión en el área empresarial
+  REASON: Preferência por 'iniciar sesión' em vez de 'acceder' para login.
+form.candidate.educations [unnatural] substantive=True better=True
+  BEFORE: Formaciones
+  AFTER: Educación
+  REASON: Em espanhol, a seção de currículo correspondente é 'Educación' ou 'Formación académica', não o plural 'Formaciones'.
+panel.shared.applicationCount [inconsistency of terminology] substantive=True better=True
+  BEFORE: {count} candidatura(s)
+  AFTER: {count} postulación(es)
+  REASON: Padronização do termo 'candidatura' para 'postulación' no espanhol da interface.
+panel.candidates.title [inconsistency of terminology] substantive=True better=True
+  BEFORE: Candidaturas
+  AFTER: Postulaciones
+  REASON: Padronização para 'postulación/postularse' conforme instruções.
+panel.candidates.description [inconsistency of terminology] substantive=True better=True
+  BEFORE: Listado agregado de las candidaturas recibidas para las vacantes de la empresa.
+  AFTER: Listado agregado de las postulaciones recibidas para las vacantes de la empresa.
+  REASON: Padronização para 'postulación' em vez de 'candidatura'.
+panel.candidates.allStatuses [unnatural] substantive=True better=True
+  BEFORE: Todos los estatus
+  AFTER: Todos los estados
+  REASON: 'Estados' é mais natural e padrão em interfaces em espanhol do que 'estatus'.
+panel.candidates.loading [inconsistency of terminology] substantive=True better=True
+  BEFORE: Cargando candidaturas...
+  AFTER: Cargando postulaciones...
+  REASON: Padronização para 'postulaciones'.
+panel.candidates.empty [inconsistency of terminology] substantive=True better=True
+  BEFORE: No se encontró ninguna candidatura.
+  AFTER: No se encontró ninguna postulación.
+  REASON: Padronização para 'postulación'.
+panel.candidates.changeStatus [unnatural] substantive=True better=True
+  BEFORE: Cambiar estatus
+  AFTER: Cambiar estado
+  REASON: 'Estado' é mais natural e padrão em interfaces em espanhol do que 'estatus'.
+panel.talent.description [inconsistency of terminology] substantive=True better=True
+  BEFORE: Solo los CV que autorizaron visibilidad en este sitio regional.
+  AFTER: Solo currículums que autorizaron visibilidad en este sitio regional.
+  REASON: Padronização para 'currículum' conforme instruções.
+panel.dashboard.card.pausedJobs [unnatural] substantive=False better=True
+  BEFORE: Vacantes en pausa
+  AFTER: Vacantes pausadas
+  REASON: 'Vacantes pausadas' soa mais natural e direto do que 'en pausa'.
+panel.dashboard.unknownDate [unnatural] substantive=True better=True
+  BEFORE: Fecha no informada
+  AFTER: Fecha no especificada
+  REASON: 'Informada' neste contexto é um decalque do português; 'no especificada' ou 'no indicada' é mais natural em espanhol.
+panel.dashboard.description [inconsistency of terminology] substantive=True better=True
+  BEFORE: Supervisar vacantes y candidaturas del sitio actual.
+  AFTER: Haga seguimiento de vacantes y postulaciones del sitio actual.
+  REASON: Padronização de 'candidaturas' para 'postulaciones' conforme as instruções, e uso do imperativo para corresponder ao original.
+panel.dashboard.empty [unnatural] substantive=False better=True
+  BEFORE: No hay vacantes registradas.
+  AFTER: Ninguna vacante registrada.
+  REASON: Tradução mais direta e natural para 'Nenhuma vaga cadastrada'.
+bff.csrfRetry [wrong register] substantive=True better=True
+  BEFORE: Validación CSRF inválida. Actualizar la página e intentar de nuevo.
+  AFTER: Validación CSRF inválida. Actualice la página e intente de nuevo.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+bff.sessionExpired [wrong register] substantive=True better=True
+  BEFORE: Sesión expirada. Iniciar sesión de nuevo.
+  AFTER: Sesión expirada. Inicie sesión de nuevo.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+bff.logoMultipartRequired [unnatural] substantive=True better=True
+  BEFORE: Enviar el logotipo como multipart/form-data.
+  AFTER: Envíe el logotipo como multipart/form-data.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+bff.logoSingleFile [unnatural] substantive=True better=True
+  BEFORE: Enviar solo un archivo en el campo de logotipo.
+  AFTER: Envíe solo un archivo en el campo de logotipo.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+bff.logoType [unnatural] substantive=True better=True
+  BEFORE: Seleccionar un logotipo en PNG, JPEG o WebP.
+  AFTER: Seleccione un logotipo en PNG, JPEG o WebP.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+bff.logoValidationFailed [unnatural] substantive=True better=True
+  BEFORE: No fue posible validar el logotipo. Usar PNG, JPEG o WebP de hasta 2 MB.
+  AFTER: No fue posible validar el logotipo. Use PNG, JPEG o WebP de hasta 2 MB.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+bff.logoChangeFailed [unnatural] substantive=True better=True
+  BEFORE: No fue posible cambiar el logotipo. Intentar de nuevo.
+  AFTER: No fue posible cambiar el logotipo. Intente de nuevo.
+  REASON: Las instrucciones completas deben usar el imperativo formal (usted) en lugar del infinitivo.
+jobpres.confidential [unnatural] substantive=False better=True
+  BEFORE: Empresa confidencial
+  AFTER: Empresa Confidencial
+  REASON: Mantener la capitalización de la fuente para nombres propios o etiquetas destacadas.
+jobpres.level.pleno [unnatural] substantive=True better=True
+  BEFORE: Semi senior
+  AFTER: Intermedio
+  REASON: A instrução especifica o uso de 'Intermedio' para o nível Pleno em espanhol.
+jobpres.contract.contractor [mistranslation] substantive=True better=True
+  BEFORE: Contratista
+  AFTER: Contrato
+  REASON: Debe traducirse según el texto de origen 'Contrato', independientemente del nombre de la clave.
+form.roleCode.owner [inconsistency of terminology] substantive=True better=True
+  BEFORE: propietario
+  AFTER: owner
+  REASON: El término 'owner' se mantuvo en inglés en el texto de origen, lo que indica que actúa como un identificador técnico o jerga corporativa que no debe traducirse.
+form.roleCode.admin [inconsistency of terminology] substantive=True better=True
+  BEFORE: administrador
+  AFTER: admin
+  REASON: O termo original 'admin' parece ser um código de sistema, devendo ser mantido idêntico ao pt-BR.
+form.roleCode.hr [inconsistency of terminology] substantive=True better=True
+  BEFORE: RR. HH.
+  AFTER: hr
+  REASON: O termo original 'hr' parece ser um código de sistema (já que não usaram 'rh' no pt-BR), devendo ser mantido idêntico.
+form.roleCode.viewer [inconsistency of terminology] substantive=True better=True
+  BEFORE: visor
+  AFTER: viewer
+  REASON: O termo original 'viewer' parece ser um código de sistema, devendo ser mantido idêntico ao pt-BR.
+form.logo.sessionExpired [unnatural] substantive=True better=True
+  BEFORE: Su sesión ha expirado. Iniciar sesión nuevamente para cambiar el logotipo.
+  AFTER: Su sesión ha expirado. Inicie sesión nuevamente para cambiar el logotipo.
+  REASON: Uso incorreto do infinitivo ('Iniciar') para instruções diretas. Em espanhol, utiliza-se o imperativo formal ('Inicie').
+form.logo.unauthorized [unnatural] substantive=True better=True
+  BEFORE: No fue posible autorizar el cambio del logotipo. Actualizar la página o verificar su permiso.
+  AFTER: No fue posible autorizar el cambio del logotipo. Actualice la página o verifique su permiso.
+  REASON: Uso incorreto do infinitivo ('Actualizar', 'verificar') para dar instruções. Deve-se usar o imperativo formal ('Actualice', 'verifique').
+form.logo.validationFailed [unnatural] substantive=True better=True
+  BEFORE: No fue posible validar el logotipo. Seleccionar un archivo PNG, JPEG o WebP de hasta 2 MB.
+  AFTER: No fue posible validar el logotipo. Seleccione un archivo PNG, JPEG o WebP de hasta 2 MB.
+  REASON: Uso incorreto do infinitivo ('Seleccionar') para instruções diretas. Deve-se usar o imperativo formal ('Seleccione').
+form.logo.operationFailed [unnatural] substantive=True better=True
+  BEFORE: No fue posible cambiar el logotipo. Intentar nuevamente desde el perfil de la empresa.
+  AFTER: No fue posible cambiar el logotipo. Intente nuevamente desde el perfil de la empresa.
+  REASON: Uso incorreto do infinitivo ('Intentar') para instruções diretas. Deve-se usar o imperativo formal ('Intente').
+
+=== en ===
+footer.membersProgram [inconsistency of terminology] substantive=True better=True
+  BEFORE: Members Program
+  AFTER: Membership Program
+  REASON: Padronização com a tradução de 'Programa de Membros' definida anteriormente como 'Membership Program'.
+job.fModality [inconsistency of terminology] substantive=True better=True
+  BEFORE: Modality
+  AFTER: Work Arrangement
+  REASON: Terminologia preferida para modalidade de trabalho em inglês
+contract.contractor [mistranslation] substantive=True better=True
+  BEFORE: Contract
+  AFTER: Contractor
+  REASON: A chave refere-se ao profissional 'contractor' (prestador de serviços), não ao documento 'contrato'.
+search.placeholder.query [inconsistency of terminology] substantive=True better=True
+  BEFORE: Role, technology, or company
+  AFTER: Job title, technology, or company
+  REASON: A instrução pede para reservar 'role' para permissões de acesso. Para o cargo da vaga, usa-se 'job title'.
+contact.meta [mistranslation] substantive=True better=True
+  BEFORE: Jobs by Portal ERP contact channels for companies, professionals, and privacy.
+  AFTER: Portal ERP Jobs contact channels for companies, professionals, and privacy.
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs).
+contact.h1 [mistranslation] substantive=True better=True
+  BEFORE: Contact Jobs by Portal ERP
+  AFTER: Contact Portal ERP Jobs
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs).
+jobs.meta [unnatural] substantive=True better=True
+  BEFORE: Find job openings in the software and ERP sector. Filters by area, technology, modality, level, and salary.
+  AFTER: Find job openings in the software and ERP sector. Filters by area, technology, work arrangement, level, and salary.
+  REASON: Em inglês, 'modality' não é usado para regime de trabalho; o termo correto e idiomático é 'work arrangement'.
+about.companyBody [inconsistency of terminology] substantive=True better=True
+  BEFORE: Post jobs, organize applications, and find opt-in professionals. Companies in the Member Program can integrate recruiting, positioning, and relationship-building within the ecosystem.
+  AFTER: Post jobs, organize applications, and find opt-in professionals. Companies in the Membership Program can integrate recruiting, positioning, and relationship-building within the ecosystem.
+  REASON: Uso do termo padronizado 'Membership Program'
+about.lead [unnatural] substantive=True better=True
+  BEFORE: Jobs by Portal ERP brings software companies and professionals specialized in ERP, technology, and digital transformation closer together. The platform is built on the editorial authority and community established by Portal ERP.
+  AFTER: Jobs by Portal ERP connects software companies and professionals specialized in ERP, technology, and digital transformation. The platform is built on the editorial authority and community established by Portal ERP.
+  REASON: 'Connects' é mais idiomático e natural do que 'brings closer together' para descrever o propósito de uma plataforma de empregos.
+terms.s4.body [inconsistency of terminology] substantive=True better=True
+  BEFORE: Jobs by Portal ERP facilitates connections, but does not guarantee hiring, application, compensation, performance, job availability, or outcomes of selection processes. The employment or service relationship is established directly between the professional and the company.
+  AFTER: Portal ERP Jobs facilitates connections, but does not guarantee hiring, application, compensation, performance, job availability, or outcomes of selection processes. The employment or service relationship is established directly between the professional and the company.
+  REASON: O nome da marca deve ser mantido exatamente como no original (Portal ERP Jobs), sem substituir por outra variante (Jobs by Portal ERP).
+privacy.s2.body [mistranslation] substantive=True better=True
+  BEFORE: We use this data to create and protect accounts, post jobs, enable applications, present professionals who have opted into company discovery, operate essential communications, prevent fraud, maintain auditability, and fulfill legal obligations. Processing is based on performing the requested services, on compatible legitimate interests, on compliance with obligations, and, when applicable, on consent.
+  AFTER: We use this data to create and protect accounts, post jobs, enable applications, present professionals who have opted to be discoverable by companies, operate essential communications, prevent fraud, maintain auditability, and fulfill legal obligations. Processing is based on performing the requested services, on compatible legitimate interests, on compliance with obligations, and, when applicable, on consent.
+  REASON: Evita o termo 'company discovery' conforme instrução, pois soa como se o candidato buscasse empresas.
+legal.helpLink [mistranslation] substantive=True better=True
+  BEFORE: Contact Jobs by Portal ERP
+  AFTER: Contact Portal ERP Jobs
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs).
+terms.meta [mistranslation] substantive=True better=True
+  BEFORE: Usage conditions for Jobs by Portal ERP for professionals and companies.
+  AFTER: Usage conditions for Portal ERP Jobs for professionals and companies.
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs)
+privacy.meta [inconsistency of terminology] substantive=True better=True
+  BEFORE: Learn how Jobs by Portal ERP processes personal data of candidates and companies.
+  AFTER: Learn how Portal ERP Jobs processes personal data of candidates and companies.
+  REASON: A marca deve ser mantida exatamente como no original (Portal ERP Jobs), sem substituir por outra variante.
+form.job.modality [unnatural] substantive=True better=True
+  BEFORE: Work modality
+  AFTER: Work arrangement
+  REASON: Conforme as instruções, 'modalidade' deve ser traduzido como 'work arrangement'.
+form.candidate.experiences [unnatural] substantive=True better=True
+  BEFORE: Experiences
+  AFTER: Experience
+  REASON: Em inglês, a seção de currículo é 'Experience' (incontável).
+jobpres.contract.contractor [mistranslation] substantive=True better=True
+  BEFORE: Contractor
+  AFTER: Contract
+  REASON: Must translate the source text 'Contrato', not rely on the English key name.
+form.logo.sessionExpired [inconsistency of terminology] substantive=True better=True
+  BEFORE: Your session has expired. Log in again to change the logo.
+  AFTER: Your session has expired. Sign in again to change the logo.
+  REASON: O guia de estilo exige o uso de 'sign in' em vez de 'log in'.
