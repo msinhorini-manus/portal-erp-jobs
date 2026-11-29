@@ -45,6 +45,7 @@ describe('shared public job URL contract', () => {
     expect(xml).not.toContain('hreflang')
     expect(xmlEscape('<&"\'>')).toBe('&lt;&amp;&quot;&apos;&gt;')
     expect(() => regionalSitemapXml(br, [{ ...job, public_company_slug: 'evil&name' }], [])).toThrow()
-    expect(() => regionalSitemapXml({ ...br, locale: 'es-MX' }, [job], [])).toThrow('not homologated')
+    expect(regionalSitemapXml({ ...br, locale: 'es-MX' }, [job], [])).toContain('/br/vacantes')
+    expect(() => regionalSitemapXml({ ...br, locale: 'fr-FR' }, [job], [])).toThrow()
   })
 })

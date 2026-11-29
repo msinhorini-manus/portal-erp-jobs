@@ -74,7 +74,7 @@ export default async function RootLayout({ children, params }: { children: React
     <html lang={site.locale}>
       <body className={`${inter.variable} ${manrope.variable}`}>
         <div className="min-h-screen flex flex-col">
-          <I18nProvider messages={messages} country={site.country_code}>
+          <I18nProvider messages={messages} country={site.country_code} locale={site.locale}>
             <Navbar currentSite={site} sites={activeSites} />
             <main className="flex-1">{children}</main>
             <Footer t={getT(site)} />

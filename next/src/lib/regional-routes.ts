@@ -1,6 +1,7 @@
 import type { RegionalSite } from './site'
 import { publicJobPath } from './public-job-url-core.js'
 import { publicCompanyPath } from './public-company-url-core.js'
+import { localizeInternalPath } from './route-i18n'
 
 // Only homologated Portuguese slugs ship in wave 1. Future locales must add a
 // validated registry/route mapping, not duplicated country page trees.
@@ -45,12 +46,12 @@ export function regionalHref(site: Pick<RegionalSite, 'url_prefix' | 'locale'>, 
     if (params.companySlug == null) throw new Error('Missing route parameter companySlug')
     return publicCompanyPath({ public_profile_slug: String(params.companySlug) }, site)
   }
-  if (site.locale !== 'pt-BR') throw new Error('Localized routes are not homologated for this locale')
   const slug = ROUTES[key].replace(/:([a-z]+)/g, (_match, name: string) => {
     if (params[name] === undefined) throw new Error(`Missing route parameter ${name}`)
     return encodeURIComponent(String(params[name]))
   })
-  return regionalizePath(site.url_prefix, slug)
+  // Rotas públicas traduzidas por idioma (pt-BR/pt-PT: inalterado; es: /terminos; en: /terms).
+  return regionalizePath(site.url_prefix, localizeInternalPath(slug, site.locale))
 }
 export function safeRegionalReturn(value: string | null, prefix: string, fallback: string, companyOnly = false): string {
   const safeFallback = regionalizePath(prefix, fallback)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { countryPrefix, defaultCountry } from './lib/regional-routes'
 import { internalApiOrigin, normalizeRequestHost, trustedRegionalHeaders } from './lib/regional-transport'
+import { decidePublicRoute } from './lib/route-i18n'
 import { canonicalJobProxy } from './lib/job-proxy'
 import { canonicalCompanyProxy } from './lib/company-proxy'
 import { internalReadFetch } from './lib/internal-read-fetch'
@@ -55,6 +56,14 @@ export async function proxy(request: NextRequest) {
       if (jobResponse) return jobResponse
       const companyResponse = await canonicalCompanyProxy(request.nextUrl.pathname, request.method, host, context)
       if (companyResponse) return companyResponse
+      // Rotas públicas traduzidas: /mx/terminos -> pasta interna /mx/termos; /mx/termos -> 301 /mx/terminos.
+      const decision = decidePublicRoute(request.nextUrl.pathname.slice(prefix.length) || '/', context.site.locale)
+      if (decision?.kind === 'redirect') {
+        const url = new URL(`${prefix}${decision.publicPath}`, request.nextUrl.origin); url.search = request.nextUrl.search
+        return NextResponse.redirect(url, 301)
+      }
+      let internalUrl: URL | null = null
+      if (decision?.kind === 'rewrite') { internalUrl = request.nextUrl.clone(); internalUrl.pathname = `${prefix}${decision.internalPath}` }
       h.set('x-next-regional-country', country)
       h.set('x-next-regional-prefix', prefix)
       h.set('x-next-regional-path', request.nextUrl.pathname)
@@ -63,6 +72,7 @@ export async function proxy(request: NextRequest) {
         h.set('X-Regional-Host', host)
         h.set('X-Regional-Prefix', prefix)
       }
+      if (internalUrl) return NextResponse.rewrite(internalUrl, { request: { headers: h } })
     } catch (error) {
       if (phase) regionalDiagnostic(observation, 'regional-proxy', phase, 'failure', contextStatus, error)
       return new NextResponse('Regional service unavailable', { status: 503 })
