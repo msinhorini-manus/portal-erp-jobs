@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
+
+// These tests isolate transport/auth; bff-i18n.test.ts covers regional resolution.
+vi.mock('./site-resolver.server', () => ({ resolveSiteFor: vi.fn(async () => ({ site: { locale: 'pt-BR', country_code: 'BR' } })) }))
 import { switchCandidateSite } from './candidate-bff'
 
 const req = (cookies: string, csrf = 'tok') => new NextRequest('https://jobs.portalerp.com/br/bff/candidate-switch/mx', {

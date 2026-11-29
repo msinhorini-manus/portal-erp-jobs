@@ -1,3 +1,4 @@
+import { bffMessage } from './bff-i18n.server'
 import { internalApiOrigin, requestRegion, trustedRegionalHeaders } from './regional-transport'
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
@@ -17,12 +18,12 @@ function regionalHeaders(request: NextRequest, headers?: HeadersInit) {
   return trustedRegionalHeaders(host, prefix, headers)
 }
 
-async function parseBody(response: Response) {
+async function parseBody(response: Response, request: NextRequest) {
   const contentType = response.headers.get('content-type') || ''
   if (contentType.includes('application/json')) {
     return response.json().catch(() => ({}))
   }
-  return { error: response.ok ? undefined : 'Resposta inválida do serviço de autenticação.' }
+  return { error: response.ok ? undefined : await bffMessage(request, 'bff.invalidAuthResponse') }
 }
 
 function safeEqual(left: string, right: string) {
@@ -116,7 +117,7 @@ export async function publicAuthRequest(
     method: 'POST',
     body: JSON.stringify(body),
   })
-  const payload = await parseBody(backend) as Record<string, unknown>
+  const payload = await parseBody(backend, request) as Record<string, unknown>
   const accessToken = typeof payload.access_token === 'string' ? payload.access_token : null
   const refreshToken = typeof payload.refresh_token === 'string' ? payload.refresh_token : null
   delete payload.access_token
@@ -131,7 +132,7 @@ export async function publicAuthRequest(
 
 async function executeRefresh(request: NextRequest, refreshToken: string) {
   const backend = await callBackend(request, '/auth/refresh', { method: 'POST' }, refreshToken)
-  const payload = await parseBody(backend) as Record<string, unknown>
+  const payload = await parseBody(backend, request) as Record<string, unknown>
   if (!backend.ok || typeof payload.access_token !== 'string') return null
   return {
     access_token: payload.access_token,
@@ -157,7 +158,7 @@ export async function authenticatedProxy(
   options: { requireCsrf?: boolean } = {},
 ) {
   if (options.requireCsrf && !validateCsrf(request)) {
-    return jsonResponse({ error: 'Validação CSRF inválida. Atualize a página e tente novamente.' }, 403)
+    return jsonResponse({ error: await bffMessage(request, 'bff.csrfRetry') }, 403)
   }
 
   const method = request.method
@@ -171,13 +172,13 @@ export async function authenticatedProxy(
   if (backend.status === 401) {
     rotatedTokens = await refreshSession(request)
     if (!rotatedTokens) {
-      return clearSessionCookies(jsonResponse({ error: 'Sessão expirada. Faça login novamente.' }, 401), request)
+      return clearSessionCookies(jsonResponse({ error: await bffMessage(request, 'bff.sessionExpired') }, 401), request)
     }
     accessToken = rotatedTokens.access_token
     backend = await execute(accessToken)
   }
 
-  const payload = await parseBody(backend)
+  const payload = await parseBody(backend, request)
   const response = jsonResponse(payload, backend.status)
   if (rotatedTokens) setSessionCookies(response, rotatedTokens, request)
   if (backend.status === 401 || backend.status === 403 && (payload as { error?: string }).error?.includes('Sessão')) {
@@ -188,7 +189,7 @@ export async function authenticatedProxy(
 
 export async function logoutSession(request: NextRequest) {
   if (!validateCsrf(request)) {
-    return jsonResponse({ error: 'Validação CSRF inválida.' }, 403)
+    return jsonResponse({ error: await bffMessage(request, 'bff.csrfInvalid') }, 403)
   }
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value
@@ -198,7 +199,7 @@ export async function logoutSession(request: NextRequest) {
   if ((!backend || !backend.ok) && refreshToken) {
     backend = await callBackend(request, '/auth/logout', { method: 'POST' }, refreshToken)
   }
-  const payload = backend ? await parseBody(backend) : { message: 'Sessão encerrada.' }
+  const payload = backend ? await parseBody(backend, request) : { message: await bffMessage(request, 'bff.sessionClosed') }
   return clearSessionCookies(jsonResponse(payload, backend?.status || 200), request)
 }
 
@@ -219,12 +220,12 @@ function appendTargetCookies(response: NextResponse, tokens: { access_token: str
  */
 export async function switchCandidateSite(request: NextRequest, targetCountry: string) {
   if (!validateCsrf(request)) {
-    return jsonResponse({ error: 'Validação CSRF inválida. Atualize a página e tente novamente.' }, 403)
+    return jsonResponse({ error: await bffMessage(request, 'bff.csrfRetry') }, 403)
   }
-  if (!/^[a-z]{2}$/.test(targetCountry)) return jsonResponse({ error: 'País inválido.' }, 404)
+  if (!/^[a-z]{2}$/.test(targetCountry)) return jsonResponse({ error: await bffMessage(request, 'bff.countryInvalid') }, 404)
   const origin = requestRegion(request)
   const targetPrefix = `/${targetCountry}`
-  if (targetPrefix === origin.prefix) return jsonResponse({ error: 'Você já está neste país.' }, 400)
+  if (targetPrefix === origin.prefix) return jsonResponse({ error: await bffMessage(request, 'bff.sameCountry') }, 400)
   let accessToken = request.cookies.get(ACCESS_COOKIE)?.value
   let rotated: { access_token: string; refresh_token: string } | null = null
   const call = (token?: string) => fetch(`${backendOrigin(request)}/api/auth/candidate/switch-site`, {
@@ -236,11 +237,11 @@ export async function switchCandidateSite(request: NextRequest, targetCountry: s
   let backend = accessToken ? await call(accessToken) : null
   if (!backend || backend.status === 401) {
     rotated = await refreshSession(request)
-    if (!rotated) return clearSessionCookies(jsonResponse({ error: 'Sessão expirada. Faça login novamente.' }, 401), request)
+    if (!rotated) return clearSessionCookies(jsonResponse({ error: await bffMessage(request, 'bff.sessionExpired') }, 401), request)
     accessToken = rotated.access_token
     backend = await call(accessToken)
   }
-  const payload = await parseBody(backend) as Record<string, unknown>
+  const payload = await parseBody(backend, request) as Record<string, unknown>
   const access = typeof payload.access_token === 'string' ? payload.access_token : null
   const refresh = typeof payload.refresh_token === 'string' ? payload.refresh_token : null
   delete payload.access_token

@@ -8,6 +8,8 @@ vi.mock('react', async () => ({ ...(await vi.importActual<typeof import('react')
   useState: () => [hooks.cells[hooks.index++], vi.fn()], useEffect: () => {},
 }))
 vi.mock('@/components/RegionalLink', () => ({ default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props}>{children}</a> }))
+import { I18nProvider } from '@/i18n/client'
+import { messagesFor } from '@/i18n'
 import { CompanyCandidateDetail } from './CompanyCandidateDetail'
 
 const candidate: CompanyCandidate = {
@@ -22,7 +24,7 @@ const candidate: CompanyCandidate = {
 }
 function render(profile: CompanyCandidate, manage = true) {
   hooks.index = 0; hooks.cells = [profile, '', '', manage, null]
-  return renderToStaticMarkup(<CompanyCandidateDetail candidateId="1" />)
+  return renderToStaticMarkup(<I18nProvider messages={messagesFor({ locale: 'pt-BR', country_code: 'BR' })} country="BR" locale="pt-BR"><CompanyCandidateDetail candidateId="1" /></I18nProvider>)
 }
 beforeEach(() => { vi.stubGlobal('React', React); vi.stubGlobal('window', { location: { pathname: '/br/empresa/candidatos/1' } }) })
 afterEach(() => vi.unstubAllGlobals())

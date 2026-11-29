@@ -8,7 +8,7 @@ import { MapPin, Building2, Briefcase, Users, ArrowLeft, ArrowRight, FileText, L
 import { ApplyButton } from '@/components/ApplyButton'
 import { EmployerLogo } from '@/components/EmployerLogo'
 import { JobText } from '@/components/JobText'
-import { hasJobText, jobCandidateLinks, jobDisplayDescription, jobEmployer, sanitizeJobCompany } from '@/lib/job-presentation'
+import { hasJobText, jobCandidateLinks, jobDisplayDescription, jobEmployer, sanitizeJobCompany, jobModalityLabel, jobContractLabel, jobSeniorityLabel, jobDetailSalaryValue, jobDate } from '@/lib/job-presentation'
 import { regionalizePath } from '@/lib/regional-routes'
 import { getSiteContext } from '@/lib/site-resolver.server'
 import { getT } from '@/i18n'
@@ -29,7 +29,7 @@ async function loadPublicJob(params: Props['params']) {
   const requestedPath = `${context.site.url_prefix}/${collection}/${companySlug}/${titleSlug}/${id}`
   if (requestedPath !== publicJobPath(raw, context.site)) notFound()
   // This boundary is authoritative even if the backend returns an unsanitized DTO.
-  const job = { ...sanitizeJobCompany(raw), description: jobDisplayDescription(raw.description) }
+  const job = { ...sanitizeJobCompany(raw, getT(context.site)), description: jobDisplayDescription(raw.description) }
   return { job, site: context.site }
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -70,37 +70,17 @@ export default async function JobDetailPage({ params }: Props) {
   const jobPath = publicJobPath(job, site)
   const companyPath = publicJobCompanyPath(job, site)
   const companyCanonical = companyPath ? `${requireCanonicalOrigin(site)}${companyPath}` : null
-  const employer = jobEmployer(job)
+  const employer = jobEmployer(job, t)
   const candidateLinks = jobCandidateLinks(site.url_prefix, jobPath)
   const jobsPath = `${site.url_prefix}/${jobCollection(site.locale)}`
-  const modalityLabel: Record<string, string> = {
-    remote: t('modality.remote'), hybrid: t('modality.hybrid'), onsite: t('modality.onsite'),
-  }
-  const levelLabel: Record<string, string> = {
-    junior: t('level.junior'), pleno: t('level.pleno'), senior: t('level.senior'), tech_lead: t('level.tech_lead'), manager: t('level.manager'),
-  }
-  const contractLabel: Record<string, string> = {
-    clt: t('contract.clt'), pj: t('contract.pj'), contractor: t('contract.contractor'), internship: t('contract.internship'), estágio: t('contract.internship'), part_time: t('contract.part_time'), temporary: t('contract.temporary'),
-  }
-  const formatSalary = (value?: number) => {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
-    const currency = job.salary_currency || 'BRL'
-    try { return new Intl.NumberFormat(site.locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value) }
-    catch { return `${currency} ${value.toLocaleString(site.locale)}` }
-  }
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return ''
-    const date = new Date(dateStr)
-    if (Number.isNaN(date.getTime())) return ''
-    return date.toLocaleDateString(site.locale, { day: '2-digit', month: 'long', year: 'numeric' })
-  }
+  const salaryOptions = { locale: site.locale, currency: job.salary_currency || site.currency_code || 'BRL' }
   const employmentType: Record<string, string> = {
     clt: 'FULL_TIME', pj: 'CONTRACTOR', contractor: 'CONTRACTOR', internship: 'INTERN', estágio: 'INTERN', part_time: 'PART_TIME', temporary: 'TEMPORARY',
   }
   const minSalary = job.min_salary ?? job.salary_min
   const maxSalary = job.max_salary ?? job.salary_max
-  const salary = [formatSalary(minSalary), formatSalary(maxSalary)].filter(Boolean).join(' – ')
-  const published = formatDate(job.created_at)
+  const salary = [jobDetailSalaryValue(minSalary, salaryOptions), jobDetailSalaryValue(maxSalary, salaryOptions)].filter(Boolean).join(' – ')
+  const published = jobDate(job.created_at, site.locale, { day: '2-digit', month: 'long', year: 'numeric' })
   const organization = job.company || {}
   const jobPosting: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -137,7 +117,7 @@ export default async function JobDetailPage({ params }: Props) {
     ...((minSalary || maxSalary) ? {
       baseSalary: {
         '@type': 'MonetaryAmount',
-        currency: job.salary_currency || 'BRL',
+        currency: job.salary_currency || site.currency_code || 'BRL',
         value: { '@type': 'QuantitativeValue', minValue: minSalary || undefined, maxValue: maxSalary || undefined, unitText: 'MONTH' },
       },
     } : {}),
@@ -146,10 +126,10 @@ export default async function JobDetailPage({ params }: Props) {
   }
   const cardClass = 'min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6'
   const information = [
-    [t('job.fContract'), job.contract_type && (contractLabel[String(job.contract_type).toLowerCase()] || job.contract_type)],
+    [t('job.fContract'), job.contract_type && jobContractLabel(job.contract_type, t)],
     [t('job.fArea'), job.area],
-    [t('job.fModality'), job.work_modality && (modalityLabel[job.work_modality] || job.work_modality)],
-    [t('job.fLevel'), job.seniority_level && (levelLabel[job.seniority_level] || job.seniority_level)],
+    [t('job.fModality'), job.work_modality && jobModalityLabel(job.work_modality, t)],
+    [t('job.fLevel'), job.seniority_level && jobSeniorityLabel(job.seniority_level, t)],
     [t('job.fLocation'), job.location],
   ].filter(([, value]) => Boolean(value))
 
@@ -182,9 +162,9 @@ export default async function JobDetailPage({ params }: Props) {
               <h1 id="job-title" className="break-words font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.5rem]">{job.title}</h1>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/85">
                 {job.location && <span className="flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="break-words">{job.location}</span></span>}
-                {job.work_modality && <span className="rounded-full bg-white/10 px-4 py-1">{modalityLabel[job.work_modality] || job.work_modality}</span>}
-                {job.contract_type && <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 shrink-0" aria-hidden="true" />{contractLabel[String(job.contract_type).toLowerCase()] || job.contract_type}</span>}
-                {job.seniority_level && <span className="flex items-center gap-2"><ChartNoAxesColumnIncreasing className="h-4 w-4 shrink-0" aria-hidden="true" />{levelLabel[job.seniority_level] || job.seniority_level}</span>}
+                {job.work_modality && <span className="rounded-full bg-white/10 px-4 py-1">{jobModalityLabel(job.work_modality, t)}</span>}
+                {job.contract_type && <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 shrink-0" aria-hidden="true" />{jobContractLabel(job.contract_type, t)}</span>}
+                {job.seniority_level && <span className="flex items-center gap-2"><ChartNoAxesColumnIncreasing className="h-4 w-4 shrink-0" aria-hidden="true" />{jobSeniorityLabel(job.seniority_level, t)}</span>}
               </div>
               {published && <p className="mt-4 text-xs text-white/65">{t('job.publishedOn', { date: published })}</p>}
             </div>

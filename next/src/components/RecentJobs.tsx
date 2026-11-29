@@ -1,3 +1,4 @@
+import { jobModalityLabel, jobContractLabel } from '@/lib/job-presentation'
 import Link from '@/components/RegionalLink'
 import { EmployerLogo } from '@/components/EmployerLogo'
 import { MemberBadge } from '@/components/MemberBadge'
@@ -10,8 +11,6 @@ import { getT } from '@/i18n'
 export function RecentJobs({ jobs, site }: { jobs: readonly RecentJob[]; site: RegionalSite }) {
   const recentJobs = selectRecentJobs(jobs, site)
   const t = getT(site)
-  const modalityKeys = ['remote', 'hybrid', 'onsite']
-  const contractKeys = ['clt', 'pj', 'freelance', 'internship', 'temporary', 'contract', 'contractor', 'part_time']
 
   return (
     <section className="bg-white py-8 sm:py-10" aria-labelledby="recent-jobs-heading">
@@ -31,8 +30,8 @@ export function RecentJobs({ jobs, site }: { jobs: readonly RecentJob[]; site: R
               const companyName = hidden ? t('job.confidential') : job.company_name || job.company?.company_name || job.company?.name || t('recent.company')
               const location = job.location || [job.city, job.state].filter(Boolean).join(', ')
               const publication = recentJobPublication(job, site)
-              const modality = job.work_modality && (modalityKeys.includes(job.work_modality.toLowerCase()) ? t(`modality.${job.work_modality.toLowerCase()}` as 'modality.remote') : job.work_modality)
-              const contract = job.contract_type && (contractKeys.includes(job.contract_type.toLowerCase()) ? t(`contract.${job.contract_type.toLowerCase()}` as 'contract.clt') : job.contract_type)
+              const modality = job.work_modality && jobModalityLabel(job.work_modality, t)
+              const contract = job.contract_type && jobContractLabel(job.contract_type, t)
 
               return (
                 <article key={job.id} className={`flex min-w-0 flex-col rounded-xl border bg-white p-4 shadow-sm transition-colors ${isMember ? 'border-portal-dark/30 hover:border-portal-dark/50' : 'border-slate-200 hover:border-portal-orange/40'}`}>

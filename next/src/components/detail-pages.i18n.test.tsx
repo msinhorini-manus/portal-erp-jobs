@@ -18,7 +18,7 @@ const mk = (code: string, locale: string, currency: string): RegionalSite => ({ 
 const sites: RegionalSite[] = [mk('BR', 'pt-BR', 'BRL'), mk('MX', 'es', 'MXN'), mk('US', 'en', 'USD'), mk('PT', 'pt-PT', 'EUR')]
 const ptBR = getT(sites[0])
 const esc = (v: string) => v.replace(/'/g, '&#x27;')
-const jobKeys = ['job.about', 'job.responsibilities', 'job.salaryRange', 'job.signInToApply', 'job.signIn', 'job.information', 'job.fModality', 'modality.remote'] as const
+const jobKeys = ['job.about', 'job.responsibilities', 'job.salaryRange', 'job.signInToApply', 'job.signIn', 'job.information', 'job.fModality', 'jobpres.modality.remote'] as const
 const companyKeys = ['company.about', 'company.ctaTitle', 'company.ctaButton', 'company.back', 'company.info'] as const
 beforeEach(() => vi.clearAllMocks())
 describe.each(sites)('detail pages in %o', site => {

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
+
+// These tests isolate transport/auth; bff-i18n.test.ts covers regional resolution.
+vi.mock('./site-resolver.server', () => ({ resolveSiteFor: vi.fn(async () => ({ site: { locale: 'pt-BR', country_code: 'BR' } })) }))
 import { POST, DELETE, GET } from '../app/(regional)/[country]/bff/company/[...path]/route'
 import { authenticatedCompanyLogoProxy, authenticatedCompanyProxy, COMPANY_LOGO_BODY_MAX_BYTES } from './company-bff'
 import { COMPANY_LOGO_MAX_BYTES } from './company-logo'

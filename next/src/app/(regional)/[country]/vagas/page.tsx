@@ -40,6 +40,7 @@ export default async function VagasPage({ searchParams }: { searchParams: Promis
       </section>
       <JobSearchClient
         locale={site.locale}
+        currency={site.currency_code}
         initialJobs={pageData.jobs}
         pagination={{ total: pageData.total, pages: pageData.pages, currentPage: pageData.current_page, perPage: pageData.per_page }}
         areas={areas}

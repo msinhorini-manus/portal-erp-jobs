@@ -29,7 +29,7 @@ vi.mock('react', async () => {
   }
 })
 // O teste chama os componentes fora do renderizador do React (hooks simulados): useContext não existe, então useT usa o dicionário pt-BR.
-vi.mock('@/i18n/client', async () => { const { getT } = await vi.importActual<typeof import('@/i18n')>('@/i18n'); return { useT: () => getT({ locale: 'pt-BR', country_code: 'BR' }) } })
+vi.mock('@/i18n/client', async () => { const { getT } = await vi.importActual<typeof import('@/i18n')>('@/i18n'); return { useT: () => getT({ locale: 'pt-BR', country_code: 'BR' }), useCountry: () => 'BR', useLocale: () => 'pt-BR' } })
 vi.mock('@/lib/company-client', async () => ({ ...(await vi.importActual<typeof import('@/lib/company-client')>('@/lib/company-client')), companyFetch: calls.fetch, clearLegacyCompanySession: calls.clear }))
 vi.mock('@/lib/company-logo', async () => ({ ...(await vi.importActual<typeof import('@/lib/company-logo')>('@/lib/company-logo')), uploadCompanyLogo: calls.upload, removeCompanyLogo: calls.remove }))
 vi.mock('@/lib/regional-navigation', () => ({ useRouter: () => ({ replace: calls.replace, refresh: calls.refresh }) }))
