@@ -6,25 +6,20 @@ import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
 import { getActiveSites, getSiteContext } from '@/lib/site-resolver.server'
 import { openGraphLocale, requireCanonicalOrigin } from '@/lib/site'
+import { getT, messagesFor } from '@/i18n'
+import { I18nProvider } from '@/i18n/client'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' })
 
 export const dynamic = 'force-dynamic'
 
-const COPY: Record<string, { title: string; description: string; keywords: string[] }> = {
-  'pt-BR': {
-    title: 'Jobs by Portal ERP - Vagas de Software e ERP',
-    description: 'O mercado de tecnologia trabalha aqui. Vagas, talentos e empresas conectados pela autoridade do Portal ERP.',
-    keywords: ['vagas software', 'empregos ERP', 'vagas SAP', 'vagas Protheus', 'vagas Oracle', 'desenvolvedor', 'consultor ERP', 'Portal ERP'],
-  },
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ country: string }> }): Promise<Metadata> {
   const { country } = await params
   const { site } = await getSiteContext(country)
   const origin = requireCanonicalOrigin(site)
-  const copy = COPY[site.locale] || COPY['pt-BR']
+  const t = getT(site)
+  const copy = { title: t('meta.title'), description: t('meta.description'), keywords: t('meta.keywords').split('|') }
 
   return {
     metadataBase: new URL(origin),
@@ -74,13 +69,16 @@ export default async function RootLayout({ children, params }: { children: React
   const { country } = await params
   const [{ site }, activeSites] = await Promise.all([getSiteContext(country), getActiveSites(country)])
 
+  const messages = messagesFor(site)
   return (
     <html lang={site.locale}>
       <body className={`${inter.variable} ${manrope.variable}`}>
         <div className="min-h-screen flex flex-col">
-          <Navbar currentSite={site} sites={activeSites} />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <I18nProvider messages={messages}>
+            <Navbar currentSite={site} sites={activeSites} />
+            <main className="flex-1">{children}</main>
+            <Footer t={getT(site)} />
+          </I18nProvider>
         </div>
       </body>
     </html>

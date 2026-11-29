@@ -2,6 +2,7 @@
 
 import type { RegionalSite } from '@/lib/site'
 import { requireRegionalBaseUrl } from '@/lib/site'
+import { useT } from '@/i18n/client'
 
 type Props = {
   currentSite: RegionalSite
@@ -10,6 +11,7 @@ type Props = {
 }
 
 export function SiteSelector({ currentSite, sites, compact = false }: Props) {
+  const t = useT()
   function changeSite(code: string) {
     const target = sites.find((site) => site.code === code)
     if (!target || target.code === currentSite.code) return
@@ -20,9 +22,9 @@ export function SiteSelector({ currentSite, sites, compact = false }: Props) {
 
   return (
     <label className={`flex items-center gap-2 ${compact ? 'w-full' : ''}`}>
-      <span className="sr-only">País</span>
+      <span className="sr-only">{t('site.country')}</span>
       <select
-        aria-label="País"
+        aria-label={t('site.country')}
         value={currentSite.code}
         onChange={(event) => changeSite(event.target.value)}
         disabled={sites.length <= 1}
