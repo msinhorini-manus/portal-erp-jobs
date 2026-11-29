@@ -135,4 +135,8 @@ export const en: Partial<Messages> = {
   'companies.site': 'Website',
   'companies.activeJobs': '{n} active job(s)',
   'companies.viewProfile': 'View profile and jobs →',
+  'consent.title': 'Welcome to this country',
+  'consent.body': 'Your account already works here and you can apply to jobs. Your resume is private: only the companies of the jobs you apply to can see it. Would you like approved companies in this country to be able to find your profile too?',
+  'consent.allow': 'Let companies find me',
+  'consent.keep': 'Keep private',
 }

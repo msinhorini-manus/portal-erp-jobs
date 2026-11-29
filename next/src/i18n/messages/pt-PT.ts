@@ -135,4 +135,8 @@ export const ptPT: Partial<Messages> = {
   'companies.site': 'Site',
   'companies.activeJobs': '{n} emprego(s) ativo(s)',
   'companies.viewProfile': 'Ver perfil e empregos →',
+  'consent.title': 'Bem-vindo(a) a este país',
+  'consent.body': 'A sua conta já funciona aqui e pode candidatar-se às vagas. O seu currículo está privado: só as empresas das vagas a que se candidatar o veem. Pretende que as empresas aprovadas neste país também possam encontrar o seu perfil?',
+  'consent.allow': 'Permitir que me encontrem',
+  'consent.keep': 'Manter privado',
 }

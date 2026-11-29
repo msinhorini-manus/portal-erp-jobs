@@ -54,11 +54,12 @@ export function setSessionCookies(
   response: NextResponse,
   tokens: { access_token: string; refresh_token?: string },
   request: NextRequest,
+  prefix: string = requestRegion(request).prefix,
 ) {
   const common = {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict' as const,
-    path: requestRegion(request).prefix,
+    path: prefix,
   }
   response.cookies.set(ACCESS_COOKIE, tokens.access_token, {
     ...common,
@@ -199,4 +200,53 @@ export async function logoutSession(request: NextRequest) {
   }
   const payload = backend ? await parseBody(backend) : { message: 'Sessão encerrada.' }
   return clearSessionCookies(jsonResponse(payload, backend?.status || 200), request)
+}
+
+// NextResponse.cookies is keyed by name, so same-name cookies for the target
+// prefix would overwrite the origin ones. Append raw Set-Cookie headers instead.
+function appendTargetCookies(response: NextResponse, tokens: { access_token: string; refresh_token: string }, prefix: string) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : ''
+  const base = `; Path=${prefix}; SameSite=Strict${secure}`
+  response.headers.append('Set-Cookie', `${ACCESS_COOKIE}=${tokens.access_token}${base}; HttpOnly; Max-Age=${ACCESS_MAX_AGE}`)
+  response.headers.append('Set-Cookie', `${REFRESH_COOKIE}=${tokens.refresh_token}${base}; HttpOnly; Max-Age=${REFRESH_MAX_AGE}`)
+  response.headers.append('Set-Cookie', `${CSRF_COOKIE}=${randomBytes(32).toString('base64url')}${base}; Max-Age=${REFRESH_MAX_AGE}`)
+}
+/**
+ * Open the candidate session of another country from the current one.
+ * Cookies are scoped by country prefix, so the origin session is read here and
+ * the new tokens are written under the target prefix. The target comes from the
+ * URL segment and is validated by the backend (active site only).
+ */
+export async function switchCandidateSite(request: NextRequest, targetCountry: string) {
+  if (!validateCsrf(request)) {
+    return jsonResponse({ error: 'Validação CSRF inválida. Atualize a página e tente novamente.' }, 403)
+  }
+  if (!/^[a-z]{2}$/.test(targetCountry)) return jsonResponse({ error: 'País inválido.' }, 404)
+  const origin = requestRegion(request)
+  const targetPrefix = `/${targetCountry}`
+  if (targetPrefix === origin.prefix) return jsonResponse({ error: 'Você já está neste país.' }, 400)
+  let accessToken = request.cookies.get(ACCESS_COOKIE)?.value
+  let rotated: { access_token: string; refresh_token: string } | null = null
+  const call = (token?: string) => fetch(`${backendOrigin(request)}/api/auth/candidate/switch-site`, {
+    method: 'POST',
+    headers: trustedRegionalHeaders(origin.host, targetPrefix, { Authorization: `Bearer ${token || ''}`, 'Content-Type': 'application/json' }),
+    body: '{}',
+    cache: 'no-store',
+  })
+  let backend = accessToken ? await call(accessToken) : null
+  if (!backend || backend.status === 401) {
+    rotated = await refreshSession(request)
+    if (!rotated) return clearSessionCookies(jsonResponse({ error: 'Sessão expirada. Faça login novamente.' }, 401), request)
+    accessToken = rotated.access_token
+    backend = await call(accessToken)
+  }
+  const payload = await parseBody(backend) as Record<string, unknown>
+  const access = typeof payload.access_token === 'string' ? payload.access_token : null
+  const refresh = typeof payload.refresh_token === 'string' ? payload.refresh_token : null
+  delete payload.access_token
+  delete payload.refresh_token
+  const response = jsonResponse(payload, backend.status)
+  if (rotated) setSessionCookies(response, rotated, request)
+  if (backend.ok && access && refresh) appendTargetCookies(response, { access_token: access, refresh_token: refresh }, targetPrefix)
+  return response
 }

@@ -135,6 +135,10 @@ export const ptBR = {
   'companies.site': 'Site',
   'companies.activeJobs': '{n} vaga(s) ativa(s)',
   'companies.viewProfile': 'Ver perfil e vagas →',
+  'consent.title': 'Bem-vindo(a) a este país',
+  'consent.body': 'Sua conta já funciona aqui e você pode se candidatar às vagas. Seu currículo está privado: só as empresas das vagas em que você se candidatar o veem. Deseja que empresas aprovadas neste país também possam encontrar seu perfil?',
+  'consent.allow': 'Permitir que me encontrem',
+  'consent.keep': 'Manter privado',
 } as const
 export type MessageKey = keyof typeof ptBR
 export type Messages = Record<MessageKey, string>

@@ -135,4 +135,8 @@ export const es: Partial<Messages> = {
   'companies.site': 'Sitio',
   'companies.activeJobs': '{n} vacante(s) activa(s)',
   'companies.viewProfile': 'Ver perfil y vacantes →',
+  'consent.title': 'Te damos la bienvenida a este país',
+  'consent.body': 'Tu cuenta ya funciona aquí y puedes postularte a las vacantes. Tu currículum es privado: solo lo ven las empresas de las vacantes a las que te postules. ¿Quieres que las empresas aprobadas en este país también puedan encontrar tu perfil?',
+  'consent.allow': 'Permitir que me encuentren',
+  'consent.keep': 'Mantener privado',
 }

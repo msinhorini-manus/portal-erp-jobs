@@ -4,6 +4,7 @@ import { browserRegionalPath } from '@/lib/regional-routes'
 
 import Link from '@/components/RegionalLink'
 import { useRouter } from '@/lib/regional-navigation'
+import { useT } from '@/i18n/client'
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { BriefcaseBusiness, FileText, LogOut, Search, Settings, UserRoundCheck } from 'lucide-react'
 
@@ -69,6 +70,8 @@ function skillName(skill: string | { name?: string }) {
 
 export function CandidateDashboard({ locale }: { locale: string }) {
   const router = useRouter()
+  const t = useT()
+  const [consentPending, setConsentPending] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('consent') === '1')
   const [tab, setTab] = useState<'jobs' | 'applications' | 'resume' | 'profile'>('jobs')
   const [session, setSession] = useState<CandidateSession | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -193,6 +196,12 @@ export function CandidateDashboard({ locale }: { locale: string }) {
     }
   }
 
+  const showConsent = consentPending && profile && !profile.site_membership?.is_discoverable
+  async function answerConsent(allow: boolean) {
+    setConsentPending(false)
+    if (typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname)
+    if (allow) await togglePrivacy()
+  }
   if (loading) return <div className="mx-auto max-w-7xl px-4 py-20 text-center text-slate-600">Carregando seu painel...</div>
 
   const tabs = [
@@ -204,6 +213,14 @@ export function CandidateDashboard({ locale }: { locale: string }) {
 
   return (
     <section className="min-h-[70vh] bg-slate-50">
+      {showConsent && (
+        <div role="dialog" aria-labelledby="consent-title" className="border-b border-blue-200 bg-blue-50">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div><h2 id="consent-title" className="font-bold text-blue-950">{t('consent.title')}</h2><p className="mt-1 max-w-3xl text-sm text-blue-900">{t('consent.body')}</p></div>
+            <div className="flex gap-2"><button onClick={() => answerConsent(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">{t('consent.allow')}</button><button onClick={() => answerConsent(false)} className="rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-100">{t('consent.keep')}</button></div>
+          </div>
+        </div>
+      )}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
           <div><p className="text-sm font-medium text-blue-700">Jobs by Portal ERP · {session?.site_code}</p><h1 className="font-display text-2xl font-bold text-slate-950">{profile?.full_name || session?.candidate?.full_name || 'Área do candidato'}</h1><p className="text-sm text-slate-600">{session?.email}</p></div>

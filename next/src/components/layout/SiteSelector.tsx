@@ -3,6 +3,7 @@
 import type { RegionalSite } from '@/lib/site'
 import { requireRegionalBaseUrl } from '@/lib/site'
 import { useT } from '@/i18n/client'
+import { candidateFetch } from '@/lib/candidate-client'
 
 type Props = {
   currentSite: RegionalSite
