@@ -10,7 +10,7 @@ describe('Aviso de Privacidad do México (LFPDPPP)', () => {
     expect(mx['privacy.title']).toBe('Aviso de Privacidad')
     expect(mx['privacy.eyebrow']).toContain('LFPDPPP')
     expect(ar['privacy.title']).toBe('Política de Privacidad')
-    expect(ar['privacy.eyebrow']).toContain('LGPD')
+    expect(ar['privacy.eyebrow']).toContain('Ley 25.326')
     expect(br['privacy.title']).toBe('Política de Privacidade')
   })
   it('cobre os elementos do art. 15: responsável, finalidades, ARCO, autoridade e prazos', () => {
