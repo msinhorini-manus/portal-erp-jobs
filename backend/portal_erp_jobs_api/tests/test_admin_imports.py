@@ -174,7 +174,8 @@ class ImportApiTests(unittest.TestCase):
         self.assert_error(self.client.get(BASE+'/capabilities', headers={**self.headers, 'X-Site-Id': '1'}), 400)
         with app.app_context():
             db.session.get(Site, self.site_ids['BR']).is_active=False;db.session.commit()
-        self.assert_error(self.client.get(BASE+'/capabilities', headers=self.headers), 404)
+        # Pre-launch: the platform admin keeps the importer on an inactive site; the agent does not.
+        self.assertEqual(self.client.get(BASE+'/capabilities', headers=self.headers).status_code, 200)
         self.assert_error(self.client.get(BASE+'/capabilities', headers=self.agent_headers()), 404)
 
     def test_confirm_admin_501_agent_denied_and_zero_changes(self):

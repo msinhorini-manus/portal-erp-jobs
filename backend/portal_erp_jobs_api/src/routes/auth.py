@@ -601,7 +601,8 @@ def refresh():
 
         user = db.session.get(User, current_user_id)
 
-        if not user or not user.is_active:
+        if not user or not user.is_active or (not site.is_active and user.user_type != 'admin'):
+            # Pre-launch countries renew only admin sessions.
             family.revoke()
             db.session.commit()
             return jsonify({'error': 'Sessão inválida ou revogada. Faça login novamente.'}), 401
@@ -797,7 +798,8 @@ def login_admin():
 
         # Do not reveal whether credentials are valid but site authorization is absent.
         admin = _active_admin_for_site(user, site)
-        if not admin:
+        if not admin or (not site.is_active and not admin.is_platform_admin):
+            # Pre-launch countries accept only platform admins with an explicit assignment.
             return jsonify(INVALID_CREDENTIALS), 401
 
         access_token, refresh_token = _issue_tokens(user, site, admin=admin)

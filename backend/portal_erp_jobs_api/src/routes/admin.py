@@ -211,6 +211,9 @@ def admin_required(fn=None, *, permission=None):
             site = get_current_site()
             if not admin.has_site_access(site.id):
                 return jsonify({'error': 'Administrador não autorizado neste site.'}), 403
+            if not site.is_active and not admin.is_platform_admin:
+                # Pre-launch country: closed to everyone except platform admins.
+                return jsonify({'error': {'code': 'site_not_available', 'message': 'Regional site not available.'}}), 404
             if permission and not admin.has_permission(permission):
                 return jsonify({'error': 'Permissão administrativa insuficiente'}), 403
 
@@ -708,6 +711,20 @@ def update_company(company_id):
 
         if 'phone' in data:
             company.phone = data['phone']
+        if 'cnpj' in data or 'tax_id' in data:
+            # Tax id (CNPJ, RFC, CUIT, NIF, EIN...) is OPTIONAL in every country; empty -> NULL.
+            raw = data.get('cnpj') if 'cnpj' in data else data.get('tax_id')
+            if raw is not None and not isinstance(raw, str):
+                db.session.rollback()
+                return jsonify({'error': 'Identificação fiscal inválida'}), 400
+            tax_id = (raw or '').strip() or None
+            if tax_id and len(tax_id) > 18:
+                db.session.rollback()
+                return jsonify({'error': 'Identificação fiscal inválida (máx. 18 caracteres)'}), 400
+            if tax_id and Company.query.filter(Company.cnpj == tax_id, Company.id != company.id).first():
+                db.session.rollback()
+                return jsonify({'error': 'Identificação fiscal já cadastrada'}), 409
+            company.cnpj = tax_id
         if 'application_contact_email' in data:
             contact = data['application_contact_email'] or ''
             if not isinstance(contact, str):
@@ -1472,6 +1489,8 @@ def super_admin_required(fn):
             return jsonify({'error': 'Super admin access required'}), 403
         if not admin.has_site_access(get_current_site().id):
             return jsonify({'error': 'Administrador não autorizado neste site.'}), 403
+        if not get_current_site().is_active and not admin.is_platform_admin:
+            return jsonify({'error': {'code': 'site_not_available', 'message': 'Regional site not available.'}}), 404
         g.current_admin = admin
         return fn(*args, **kwargs)
     return wrapper

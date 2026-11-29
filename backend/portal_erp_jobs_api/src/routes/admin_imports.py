@@ -176,8 +176,8 @@ def _header_site_preflight():
     if len(domains) != 1:
         return _error('import_region_unavailable', 404)
     site = domains[0].site
-    if not site.is_active:
-        return _error('import_region_unavailable', 404)
+    # Inactive (pre-launch) countries are allowed: _authorized still requires a
+    # platform admin with an assignment there; the shared agent stays BR-only.
     g.site, g.site_id, g.locale = site, site.id, site.default_locale
     return None
 
@@ -187,8 +187,6 @@ def _authorized(*, allow_agent=True):
         @wraps(view)
         def wrapper(*args, **kwargs):
             site = get_current_site()
-            if not site.is_active:
-                return _error('import_region_unavailable', 404)
             if getattr(g, 'import_credential_preflight', False):
                 if site.id != g.import_authorized_site_id:
                     return _error('import_forbidden', 403)
@@ -205,7 +203,7 @@ def _authorized(*, allow_agent=True):
                     return _error('import_invalid_token', 401)
                 if not allow_agent:
                     return _error('import_agent_confirmation_forbidden', 403)
-                if site.country_code != 'BR':
+                if site.country_code != 'BR' or not site.is_active:
                     # The shared preview-agent token stays Brazil-only; other countries use platform admins.
                     return _error('import_region_unavailable', 404)
                 g.import_actor = 'agent'
