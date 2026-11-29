@@ -16,7 +16,8 @@ import {
   Database,
   FileInput,
   Mail,
-  ClipboardList
+  ClipboardList,
+  Globe
 } from 'lucide-react'
 
 const importClient = createImportPreviewClient()
@@ -85,6 +86,7 @@ export default function AdminSidebar({ responsive = false, onNavigate }) {
     {
       section: 'Configurações',
       items: [
+        ...(platformAdmin ? [{ path: '/admin/paises', icon: Globe, label: 'Países' }] : []),
         { path: '/admin/levels', icon: GraduationCap, label: 'Níveis de Experiência' },
         { path: '/admin/modalities', icon: MapPin, label: 'Modalidades' },
         { path: '/admin/technologies', icon: Code, label: 'Tecnologias' },

@@ -55,6 +55,7 @@ import AdminJobsContent from './pages/admin/AdminJobsContent'
 import AdminAccessContent from './pages/admin/AdminAccessContent'
 import AdminImportsContent from './pages/admin/AdminImportsContent'
 import AdminEmailsContent from './pages/admin/AdminEmailsContent'
+import AdminCountriesContent from './pages/admin/AdminCountriesContent'
 import AdminApplicationsContent from './pages/admin/AdminApplicationsContent'
 import AdminViewAs from './pages/admin/AdminViewAs'
 
@@ -125,6 +126,7 @@ function App() {
             <Route path="/admin/usuarios" element={<AdminAccessContent />} />
             <Route path="/admin/importacoes" element={<AdminImportsContent />} />
             <Route path="/admin/emails" element={<AdminEmailsContent />} />
+            <Route path="/admin/paises" element={<AdminCountriesContent />} />
             <Route path="/admin/candidaturas" element={<AdminApplicationsContent />} />
           </Route>
 

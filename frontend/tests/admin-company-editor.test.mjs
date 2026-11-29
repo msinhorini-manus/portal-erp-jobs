@@ -23,6 +23,15 @@ test('Membership edit remains separate from company approval', () => {
   assert.match(source, /Aprovação administrativa obrigatória/)
 })
 
+test('Tax identification is editable, optional, limited to 18 chars and preserves empty removal in PUT', () => {
+  assert.match(source, /cnpj: data\.company\.cnpj \|\| ''/)
+  assert.match(source, /Identificação fiscal \(opcional\)/)
+  assert.match(source, /maxLength=\{18\} value=\{editData\.cnpj\}/)
+  assert.match(source, /cnpj: e\.target\.value/)
+  assert.match(source, /Deixe vazio para remover a identificação fiscal/)
+  assert.match(source, /method: 'PUT', body: JSON\.stringify\(editData\)/)
+})
+
 test('Public registration cannot choose the verified membership flag', async () => {
   const register = await readFile(new URL('../../next/src/components/company/CompanyRegisterForm.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(register, /is_member|name=["'](?:member|membership|is_member)["']/)
