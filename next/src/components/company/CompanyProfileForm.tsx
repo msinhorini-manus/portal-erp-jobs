@@ -6,12 +6,13 @@ import { Building2, MapPin } from 'lucide-react'
 import { companyAuthPath, companyFetch, companyPath, CompanyProfileResponse, type CompanySession, normalizeCompanyProfile, statusLabel } from '@/lib/company-client'
 import { canManageCompanyLogo, removeCompanyLogo, uploadCompanyLogo } from '@/lib/company-logo'
 import { CompanyLogoUpload } from './CompanyLogoUpload'
+import { TAX_ID_MAX_LENGTH } from '@/i18n/tax-id'
 
 const fields = ['company_name', 'cnpj', 'phone', 'website', 'sector', 'company_size', 'street_address', 'city', 'state', 'zip_code', 'description'] as const
 type FormState = Record<(typeof fields)[number], string>
 const empty = Object.fromEntries(fields.map(field => [field, ''])) as FormState
 
-export function CompanyProfileForm() {
+export function CompanyProfileForm({ taxIdLabel: taxLabel = 'CNPJ / identificação fiscal (opcional)', taxIdPlaceholder }: { taxIdLabel?: string; taxIdPlaceholder?: string } = {}) {
   const [data, setData] = useState<CompanyProfileResponse | null>(null)
   const [form, setForm] = useState<FormState>(empty)
   const [busy, setBusy] = useState(false)
@@ -107,7 +108,7 @@ export function CompanyProfileForm() {
             <fieldset disabled={!canEdit || busy || logoBusy}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Nome da empresa" name="company_name" value={form.company_name} set={setForm} required />
-                <Field label="CNPJ / identificação fiscal" name="cnpj" value={form.cnpj} set={setForm} />
+                <Field label={taxLabel} name="cnpj" value={form.cnpj} set={setForm} maxLength={TAX_ID_MAX_LENGTH} placeholder={taxIdPlaceholder} />
                 <Field label="Telefone" name="phone" value={form.phone} set={setForm} />
                 <Field label="Website" name="website" value={form.website} set={setForm} type="url" />
                 <Field label="Setor" name="sector" value={form.sector} set={setForm} />
@@ -127,6 +128,6 @@ export function CompanyProfileForm() {
   )
 }
 
-function Field({ label, name, value, set, type = 'text', wide = false, required = false }: { label: string; name: keyof FormState; value: string; set: React.Dispatch<React.SetStateAction<FormState>>; type?: string; wide?: boolean; required?: boolean }) {
-  return <label className={`text-sm font-medium text-slate-700 ${wide ? 'sm:col-span-2' : ''}`}>{label}<input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 disabled:bg-slate-100" type={type} value={value} required={required} onChange={event => set(current => ({ ...current, [name]: event.target.value }))} /></label>
+function Field({ label, name, value, set, type = 'text', wide = false, required = false, maxLength, placeholder }: { label: string; name: keyof FormState; value: string; set: React.Dispatch<React.SetStateAction<FormState>>; type?: string; wide?: boolean; required?: boolean; maxLength?: number; placeholder?: string }) {
+  return <label className={`text-sm font-medium text-slate-700 ${wide ? 'sm:col-span-2' : ''}`}>{label}<input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 disabled:bg-slate-100" type={type} value={value} required={required} maxLength={maxLength} placeholder={placeholder} onChange={event => set(current => ({ ...current, [name]: event.target.value }))} /></label>
 }

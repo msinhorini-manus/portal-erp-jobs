@@ -39,4 +39,8 @@ export const ptPT: Partial<Messages> = {
   'footer.contentMarket': 'Conteúdo e mercado',
   'footer.careerContent': 'Conteúdo de carreira',
   'footer.rights': 'Todos os direitos reservados.',
+  'taxId.generic': 'Número de identificação fiscal',
+  'taxId.label': '{name} / número de identificação fiscal (opcional)',
+  'taxId.labelGeneric': 'Número de identificação fiscal (opcional)',
+  'taxId.hint': 'Opcional. Ajuda a evitar registos duplicados.',
 }

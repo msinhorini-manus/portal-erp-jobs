@@ -39,4 +39,8 @@ export const es: Partial<Messages> = {
   'footer.contentMarket': 'Contenido y mercado',
   'footer.careerContent': 'Contenido de carrera',
   'footer.rights': 'Todos los derechos reservados.',
+  'taxId.generic': 'Identificación fiscal',
+  'taxId.label': '{name} / identificación fiscal (opcional)',
+  'taxId.labelGeneric': 'Identificación fiscal (opcional)',
+  'taxId.hint': 'Opcional. Ayuda a evitar registros duplicados.',
 }

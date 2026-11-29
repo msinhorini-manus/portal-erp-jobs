@@ -39,6 +39,10 @@ export const ptBR = {
   'footer.contentMarket': 'Conteúdo e mercado',
   'footer.careerContent': 'Conteúdo de carreira',
   'footer.rights': 'Todos os direitos reservados.',
+  'taxId.generic': 'Identificação fiscal',
+  'taxId.label': '{name} / identificação fiscal (opcional)',
+  'taxId.labelGeneric': 'Identificação fiscal (opcional)',
+  'taxId.hint': 'Opcional. Ajuda a evitar cadastros duplicados.',
 } as const
 export type MessageKey = keyof typeof ptBR
 export type Messages = Record<MessageKey, string>

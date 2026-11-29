@@ -39,4 +39,8 @@ export const en: Partial<Messages> = {
   'footer.contentMarket': 'Content and market',
   'footer.careerContent': 'Career content',
   'footer.rights': 'All rights reserved.',
+  'taxId.generic': 'Tax ID',
+  'taxId.label': '{name} / tax ID (optional)',
+  'taxId.labelGeneric': 'Tax ID (optional)',
+  'taxId.hint': 'Optional. Helps prevent duplicate records.',
 }

@@ -99,6 +99,16 @@ def update_company_profile():
             "country": "country",
             "zip_code": "zip_code",
         }
+        if "cnpj" in data or "tax_id" in data:
+            # Identificador fiscal opcional: vazio vira NULL; duplicado é conflito claro (409), não 500.
+            raw = data.get("cnpj") if "cnpj" in data else data.get("tax_id")
+            tax_id = str(raw or "").strip() or None
+            if tax_id and len(tax_id) > 18:
+                return jsonify({"error": "Identificação fiscal inválida (máx. 18 caracteres)"}), 400
+            if tax_id and Company.query.filter(Company.cnpj == tax_id, Company.id != company.id).first():
+                return jsonify({"error": "Identificação fiscal já cadastrada"}), 409
+            data = {**data, "cnpj": tax_id}
+            data.pop("tax_id", None)
         for source, target in global_fields.items():
             if source in data:
                 setattr(company, target, data[source])

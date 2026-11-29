@@ -7,9 +7,10 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { AuthShell, buttonClass, inputClass } from '@/components/candidate/AuthShell'
 import { CompanyLogoUpload } from './CompanyLogoUpload'
 import { clearLegacyCompanySession, companyAuthPath, companyFetch } from '@/lib/company-client'
+import { TAX_ID_MAX_LENGTH } from '@/i18n/tax-id'
 import { COMPANY_LOGO_RETRY_NOTICE, companyLogoFileError, uploadCompanyLogo } from '@/lib/company-logo'
 
-export function CompanyRegisterForm() {
+export function CompanyRegisterForm({ taxIdLabel: taxLabel = 'CNPJ / identificação fiscal (opcional)', taxIdPlaceholder }: { taxIdLabel?: string; taxIdPlaceholder?: string } = {}) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -67,7 +68,7 @@ export function CompanyRegisterForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium text-slate-700 sm:col-span-2">Nome fantasia<input className={`${inputClass} mt-1`} name="trade_name" required /></label>
         <label className="text-sm font-medium text-slate-700 sm:col-span-2">Razão social<input className={`${inputClass} mt-1`} name="legal_name" required /></label>
-        <label className="text-sm font-medium text-slate-700">CNPJ / identificação fiscal<input className={`${inputClass} mt-1`} name="tax_id" required /></label>
+        <label className="text-sm font-medium text-slate-700">{taxLabel}<input className={`${inputClass} mt-1`} name="tax_id" maxLength={TAX_ID_MAX_LENGTH} placeholder={taxIdPlaceholder} /></label>
         <label className="text-sm font-medium text-slate-700">Setor<input className={`${inputClass} mt-1`} name="sector" /></label>
         <label className="text-sm font-medium text-slate-700">Porte<select className={`${inputClass} mt-1`} name="company_size"><option value="">Selecione</option><option value="small">1–50 pessoas</option><option value="medium">51–200 pessoas</option><option value="large">201–1.000 pessoas</option><option value="enterprise">Mais de 1.000</option></select></label>
         <label className="text-sm font-medium text-slate-700">Telefone<input className={`${inputClass} mt-1`} name="phone" /></label>

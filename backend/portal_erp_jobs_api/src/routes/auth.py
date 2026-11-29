@@ -220,10 +220,12 @@ def register_company():
         if consent_error:
             return jsonify({'error': consent_error}), 400
 
-        tax_id = str(data.get('cnpj') or data.get('tax_id') or '').strip()
-        if not tax_id:
-            return jsonify({'error': 'Identificação fiscal é obrigatória'}), 400
-        if Company.query.filter_by(cnpj=tax_id).first():
+        # Identificador fiscal (CNPJ, CUIT, RUT, NIT, RFC, NIF, EIN...) é OPCIONAL em todos os países.
+        # Vazio é gravado como NULL (nunca ''), para não colidir na unicidade da coluna.
+        tax_id = str(data.get('cnpj') or data.get('tax_id') or '').strip() or None
+        if tax_id and len(tax_id) > 18:
+            return jsonify({'error': 'Identificação fiscal inválida (máx. 18 caracteres)'}), 400
+        if tax_id and Company.query.filter_by(cnpj=tax_id).first():
             return jsonify({'error': 'Identificação fiscal já cadastrada'}), 409
 
         # Criar usuário
