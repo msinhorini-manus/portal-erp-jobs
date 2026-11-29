@@ -11,6 +11,7 @@ import { JobText } from '@/components/JobText'
 import { hasJobText, jobCandidateLinks, jobDisplayDescription, jobEmployer, sanitizeJobCompany } from '@/lib/job-presentation'
 import { regionalizePath } from '@/lib/regional-routes'
 import { getSiteContext } from '@/lib/site-resolver.server'
+import { getT } from '@/i18n'
 import { openGraphLocale } from '@/lib/site'
 import { assertPublicRegionalJob, canonicalJobId, jobCollection, publicJobCanonical, publicJobPath } from '@/lib/public-job-url'
 
@@ -35,9 +36,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const { job, site } = await loadPublicJob(params)
     const canonical = publicJobCanonical(job, site)
+    const t = getT(site)
     return {
       title: `${job.title} - ${job.company_name || 'Jobs by Portal ERP'}`,
-      description: job.description?.substring(0, 160) || `Vaga de ${job.title} no Jobs by Portal ERP`,
+      description: job.description?.substring(0, 160) || t('job.metaDesc', { title: job.title }),
       alternates: { canonical },
       openGraph: {
         title: `${job.title} - ${job.company_name || ''}`,
@@ -63,6 +65,7 @@ export default async function JobDetailPage({ params }: Props) {
   let data: Awaited<ReturnType<typeof loadPublicJob>>
   try { data = await loadPublicJob(params) } catch { notFound() }
   const { job, site } = data
+  const t = getT(site)
   const canonical = publicJobCanonical(job, site)
   const jobPath = publicJobPath(job, site)
   const companyPath = publicJobCompanyPath(job, site)
@@ -71,13 +74,13 @@ export default async function JobDetailPage({ params }: Props) {
   const candidateLinks = jobCandidateLinks(site.url_prefix, jobPath)
   const jobsPath = `${site.url_prefix}/${jobCollection(site.locale)}`
   const modalityLabel: Record<string, string> = {
-    remote: 'Remoto', hybrid: 'Híbrido', onsite: 'Presencial',
+    remote: t('modality.remote'), hybrid: t('modality.hybrid'), onsite: t('modality.onsite'),
   }
   const levelLabel: Record<string, string> = {
-    junior: 'Júnior', pleno: 'Pleno', senior: 'Sênior', tech_lead: 'Tech Lead', manager: 'Gerente',
+    junior: t('level.junior'), pleno: t('level.pleno'), senior: t('level.senior'), tech_lead: t('level.tech_lead'), manager: t('level.manager'),
   }
   const contractLabel: Record<string, string> = {
-    clt: 'CLT', pj: 'PJ', contractor: 'Contrato', internship: 'Estágio', estágio: 'Estágio', part_time: 'Meio período', temporary: 'Temporário',
+    clt: t('contract.clt'), pj: t('contract.pj'), contractor: t('contract.contractor'), internship: t('contract.internship'), estágio: t('contract.internship'), part_time: t('contract.part_time'), temporary: t('contract.temporary'),
   }
   const formatSalary = (value?: number) => {
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
@@ -89,7 +92,7 @@ export default async function JobDetailPage({ params }: Props) {
     if (!dateStr) return ''
     const date = new Date(dateStr)
     if (Number.isNaN(date.getTime())) return ''
-    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+    return date.toLocaleDateString(site.locale, { day: '2-digit', month: 'long', year: 'numeric' })
   }
   const employmentType: Record<string, string> = {
     clt: 'FULL_TIME', pj: 'CONTRACTOR', contractor: 'CONTRACTOR', internship: 'INTERN', estágio: 'INTERN', part_time: 'PART_TIME', temporary: 'TEMPORARY',
@@ -103,7 +106,7 @@ export default async function JobDetailPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: job.title,
-    description: [job.description, job.requirements && `Requisitos: ${job.requirements}`, job.responsibilities && `Responsabilidades: ${job.responsibilities}`].filter(Boolean).join('\n\n'),
+    description: [job.description, job.requirements && `${t('job.ldRequirements')}: ${job.requirements}`, job.responsibilities && `${t('job.ldResponsibilities')}: ${job.responsibilities}`].filter(Boolean).join('\n\n'),
     identifier: { '@type': 'PropertyValue', name: 'Jobs by Portal ERP', value: String(job.id) },
     datePosted: job.created_at,
     ...(job.expires_at ? { validThrough: job.expires_at } : {}),
@@ -119,7 +122,7 @@ export default async function JobDetailPage({ params }: Props) {
     url: canonical,
     ...(job.work_modality === 'remote' ? {
       jobLocationType: 'TELECOMMUTE',
-      applicantLocationRequirements: { '@type': 'Country', name: job.country || 'Brasil' },
+      applicantLocationRequirements: { '@type': 'Country', name: job.country || (site.country_code === 'BR' ? 'Brasil' : site.country_code) },
     } : {
       jobLocation: {
         '@type': 'Place',
@@ -127,7 +130,7 @@ export default async function JobDetailPage({ params }: Props) {
           '@type': 'PostalAddress',
           addressLocality: job.city,
           addressRegion: job.state,
-          addressCountry: job.country || 'BR',
+          addressCountry: job.country || site.country_code,
         },
       },
     }),
@@ -143,26 +146,26 @@ export default async function JobDetailPage({ params }: Props) {
   }
   const cardClass = 'min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6'
   const information = [
-    ['Contrato', job.contract_type && (contractLabel[String(job.contract_type).toLowerCase()] || job.contract_type)],
-    ['Área', job.area],
-    ['Modalidade', job.work_modality && (modalityLabel[job.work_modality] || job.work_modality)],
-    ['Nível', job.seniority_level && (levelLabel[job.seniority_level] || job.seniority_level)],
-    ['Localização', job.location],
+    [t('job.fContract'), job.contract_type && (contractLabel[String(job.contract_type).toLowerCase()] || job.contract_type)],
+    [t('job.fArea'), job.area],
+    [t('job.fModality'), job.work_modality && (modalityLabel[job.work_modality] || job.work_modality)],
+    [t('job.fLevel'), job.seniority_level && (levelLabel[job.seniority_level] || job.seniority_level)],
+    [t('job.fLocation'), job.location],
   ].filter(([, value]) => Boolean(value))
 
   return (
     <div className="min-h-screen bg-slate-50 pb-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPosting).replace(/</g, '\\u003c') }} />
       <div className="mx-auto max-w-7xl px-5 pt-5 sm:px-6">
-        <nav aria-label="Navegação estrutural" className="mb-5 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          <Link href={regionalizePath(site.url_prefix, '/')} className="hover:text-portal-dark">Início</Link>
+        <nav aria-label={t('job.breadcrumbLabel')} className="mb-5 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+          <Link href={regionalizePath(site.url_prefix, '/')} className="hover:text-portal-dark">{t('job.home')}</Link>
           <span aria-hidden="true">/</span>
-          <Link href={jobsPath} className="hover:text-portal-dark">Vagas</Link>
+          <Link href={jobsPath} className="hover:text-portal-dark">{t('job.jobs')}</Link>
           {job.area && <><span aria-hidden="true">/</span><span className="break-words">{job.area}</span></>}
         </nav>
         <Link href={jobsPath} className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-portal-dark">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Voltar para vagas
+          {t('job.back')}
         </Link>
 
         <section aria-labelledby="job-title" className="relative overflow-hidden rounded-2xl bg-portal-dark px-5 py-7 text-white sm:px-8 sm:py-9">
@@ -183,7 +186,7 @@ export default async function JobDetailPage({ params }: Props) {
                 {job.contract_type && <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 shrink-0" aria-hidden="true" />{contractLabel[String(job.contract_type).toLowerCase()] || job.contract_type}</span>}
                 {job.seniority_level && <span className="flex items-center gap-2"><ChartNoAxesColumnIncreasing className="h-4 w-4 shrink-0" aria-hidden="true" />{levelLabel[job.seniority_level] || job.seniority_level}</span>}
               </div>
-              {published && <p className="mt-4 text-xs text-white/65">Publicada em {published}</p>}
+              {published && <p className="mt-4 text-xs text-white/65">{t('job.publishedOn', { date: published })}</p>}
             </div>
           </div>
         </section>
@@ -191,30 +194,30 @@ export default async function JobDetailPage({ params }: Props) {
         <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-6">
           <div className="min-w-0 space-y-5">
             <section className={cardClass} aria-labelledby="job-about">
-              <SectionHeading id="job-about" title="Sobre a oportunidade" icon={FileText} />
-              <div className="sm:pl-[60px]"><JobText text={job.description || 'Descrição não disponível.'} variant="text" /></div>
+              <SectionHeading id="job-about" title={t('job.about')} icon={FileText} />
+              <div className="sm:pl-[60px]"><JobText text={job.description || t('job.noDescription')} variant="text" /></div>
             </section>
             {hasJobText(job.responsibilities) && (
               <section className={cardClass} aria-labelledby="job-responsibilities">
-                <SectionHeading id="job-responsibilities" title="O que você vai fazer" icon={ListChecks} />
+                <SectionHeading id="job-responsibilities" title={t('job.responsibilities')} icon={ListChecks} />
                 <div className="sm:pl-[60px]"><JobText text={job.responsibilities} /></div>
               </section>
             )}
             {hasJobText(job.requirements) && (
               <section className={cardClass} aria-labelledby="job-requirements">
-                <SectionHeading id="job-requirements" title="O que buscamos" icon={Users} />
+                <SectionHeading id="job-requirements" title={t('job.requirements')} icon={Users} />
                 <div className="sm:pl-[60px]"><JobText text={job.requirements} /></div>
               </section>
             )}
             {hasJobText(job.benefits) && (
               <section className={cardClass} aria-labelledby="job-benefits">
-                <SectionHeading id="job-benefits" title="Benefícios" icon={Gift} />
+                <SectionHeading id="job-benefits" title={t('job.benefits')} icon={Gift} />
                 <div className="sm:pl-[60px]"><JobText text={job.benefits} variant="chips" /></div>
               </section>
             )}
             {Array.isArray(job.technologies) && job.technologies.length > 0 && (
               <section className={cardClass} aria-labelledby="job-technologies">
-                <SectionHeading id="job-technologies" title="Tecnologias" icon={Code2} />
+                <SectionHeading id="job-technologies" title={t('job.technologies')} icon={Code2} />
                 <ul className="flex flex-wrap gap-2 sm:pl-[60px]">
                   {job.technologies.map((tech: string, index: number) => <li key={index} className="max-w-full whitespace-pre-wrap break-words rounded-lg bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-800">{tech}</li>)}
                 </ul>
@@ -222,21 +225,21 @@ export default async function JobDetailPage({ params }: Props) {
             )}
           </div>
 
-          <aside className="min-w-0 space-y-5" aria-label="Candidatura e informações da vaga">
+          <aside className="min-w-0 space-y-5" aria-label={t('job.asideLabel')}>
             <section className={cardClass} aria-labelledby="job-apply">
-              <SectionHeading id="job-apply" title="Sua próxima oportunidade" icon={Send} />
-              {salary && <div className="mb-5"><p className="mb-1 text-sm text-slate-500">Faixa salarial</p><p className="break-words text-xl font-bold text-portal-orange">{salary}</p></div>}
+              <SectionHeading id="job-apply" title={t('job.nextOpportunity')} icon={Send} />
+              {salary && <div className="mb-5"><p className="mb-1 text-sm text-slate-500">{t('job.salaryRange')}</p><p className="break-words text-xl font-bold text-portal-orange">{salary}</p></div>}
               <ApplyButton jobId={job.id} jobPath={jobPath} />
-              <p className="mt-3 text-center text-sm leading-6 text-slate-600">Entre ou crie sua conta para se candidatar.</p>
+              <p className="mt-3 text-center text-sm leading-6 text-slate-600">{t('job.signInToApply')}</p>
               <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-sm font-semibold text-teal-700">
-                <Link href={candidateLinks.login} className="hover:underline">Entrar</Link>
+                <Link href={candidateLinks.login} className="hover:underline">{t('job.signIn')}</Link>
                 <span aria-hidden="true" className="font-normal text-slate-300">|</span>
-                <Link href={candidateLinks.register} className="hover:underline">Criar conta</Link>
+                <Link href={candidateLinks.register} className="hover:underline">{t('job.signUp')}</Link>
               </div>
             </section>
             {information.length > 0 && (
               <section className={cardClass} aria-labelledby="job-information">
-                <SectionHeading id="job-information" title="Informações da vaga" icon={FileText} />
+                <SectionHeading id="job-information" title={t('job.information')} icon={FileText} />
                 <dl className="divide-y divide-slate-100 text-sm">
                   {information.map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4 py-2.5"><dt className="text-slate-500">{label}</dt><dd className="break-words font-medium text-slate-700">{value}</dd></div>)}
                 </dl>
@@ -244,13 +247,13 @@ export default async function JobDetailPage({ params }: Props) {
             )}
             {!employer.hidden && employer.name && (
               <section className={cardClass} aria-labelledby="job-company">
-                <SectionHeading id="job-company" title="Sobre a empresa" icon={Building2} />
+                <SectionHeading id="job-company" title={t('job.aboutCompany')} icon={Building2} />
                 <div className="flex items-start gap-4">
                   <EmployerLogo name={employer.name} src={employer.logo} hidden={employer.hidden} size="sidebar" />
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-bold text-portal-dark">{companyPath ? <Link href={companyPath} className="hover:text-teal-700">{employer.name}</Link> : employer.name}</p>
                     <JobText text={employer.description} variant="text" className="mt-2 text-sm" />
-                    {companyPath && <Link href={companyPath} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 hover:underline">Ver perfil da empresa<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>}
+                    {companyPath && <Link href={companyPath} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 hover:underline">{t('job.viewCompany')}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>}
                   </div>
                 </div>
               </section>
