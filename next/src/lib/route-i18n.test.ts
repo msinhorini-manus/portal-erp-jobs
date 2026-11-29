@@ -11,14 +11,14 @@ const mk = (code: string, locale: string, extra: Partial<RegionalSite> = {}): Re
 const br = mk('BR', 'pt-BR'), mx = mk('MX', 'es-MX'), us = mk('US', 'en-US'), pt = mk('PT', 'pt-PT')
 
 describe('rotas públicas traduzidas', () => {
-  it('Brasil e Portugal mantêm os caminhos em português, sem nenhuma mudança', () => {
+  it('Brasil mantém caminhos; Portugal localiza somente a coleção de ofertas', () => {
     for (const s of [br, pt]) {
       expect(regionalHref(s, 'terms')).toBe(`${s.url_prefix}/termos`)
-      expect(regionalHref(s, 'jobs.index')).toBe(`${s.url_prefix}/vagas`)
+      expect(regionalHref(s, 'jobs.index')).toBe(`${s.url_prefix}/${s.code === 'PT' ? 'ofertas-de-emprego' : 'vagas'}`)
       expect(regionalHref(s, 'home')).toBe(s.url_prefix)
     }
     expect(decidePublicRoute('/termos', 'pt-BR')).toBeNull()
-    expect(decidePublicRoute('/vagas', 'pt-PT')).toBeNull()
+    expect(decidePublicRoute('/vagas', 'pt-PT')).toEqual({ kind: 'redirect', publicPath: '/ofertas-de-emprego' })
   })
   it('es e en têm segmento próprio; painéis e login não são traduzidos', () => {
     expect(regionalHref(mx, 'terms')).toBe('/mx/terminos')
@@ -27,7 +27,7 @@ describe('rotas públicas traduzidas', () => {
     expect(regionalHref(us, 'companies.index')).toBe('/us/companies')
     expect(regionalHref(mx, 'candidate.login')).toBe('/mx/candidato/login')
     expect(regionalHref(us, 'company.dashboard')).toBe('/us/empresa/dashboard')
-    expect(localizeInternalPath('/vagas?page=2', 'es-AR')).toBe('/vacantes?page=2')
+    expect(localizeInternalPath('/vagas?page=2', 'es-AR')).toBe('/empleos?page=2')
     expect(localizeInternalPath('/candidato/login', 'en-US')).toBe('/candidato/login')
   })
   it('proxy: reescreve o público para a pasta interna e redireciona o interno em português', () => {

@@ -3,11 +3,19 @@
  * This is URL construction, not authorization: callers must resolve a live regional
  * context and validate public visibility before rendering or redirecting.
  */
-export function jobCollection(locale) {
+export const JOB_SEGMENTS = Object.freeze({
+  BR: 'vagas', PT: 'ofertas-de-emprego',
+  MX: 'vacantes', CO: 'vacantes', PE: 'vacantes', EC: 'vacantes',
+  AR: 'empleos', CL: 'empleos', ES: 'ofertas-de-empleo',
+  US: 'jobs', CA: 'jobs', AU: 'jobs',
+})
+/** Country wins; locale region remains a compatibility fallback for existing callers. */
+export function jobCollection(locale, countryCode) {
   const language = typeof locale === 'string' ? locale.split('-')[0].toLowerCase() : ''
   const collection = { pt: 'vagas', es: 'vacantes', en: 'jobs' }[language]
   if (!collection) throw new Error('Unsupported job collection locale')
-  return collection
+  const country = String(countryCode || locale.split('-')[1] || '').toUpperCase()
+  return JOB_SEGMENTS[country] || collection
 }
 export function canonicalJobId(value) {
   const text = String(value ?? '')
@@ -27,15 +35,15 @@ function snapshotSlug(value, fallback) {
   if (!validPublicJobSlug(value)) throw new Error('Invalid public job slug snapshot')
   return value
 }
-export function publicJobRelativePath(job, locale) {
+export function publicJobRelativePath(job, locale, countryCode) {
   const id = canonicalJobId(job.id)
   // Confidentiality takes precedence even over an accidentally unsanitized DTO.
   const company = job.is_company_hidden ? 'empresa-confidencial' : snapshotSlug(job.public_company_slug,
     () => fallbackJobSlug(job.company_name ?? job.company?.company_name ?? job.company?.name, 'empresa'))
   const title = snapshotSlug(job.public_title_slug, () => fallbackJobSlug(job.title ?? job.name, 'vaga'))
-  return `/${jobCollection(locale)}/${company}/${title}/${id}`
+  return `/${jobCollection(locale, countryCode)}/${company}/${title}/${id}`
 }
 export function publicJobPath(job, site) {
   if (!site || !/^\/[a-z]{2}$/.test(site.url_prefix) || site.is_active === false) throw new Error('Invalid public job site')
-  return `${site.url_prefix}${publicJobRelativePath(job, site.locale)}`
+  return `${site.url_prefix}${publicJobRelativePath(job, site.locale, site.country_code || site.code || site.url_prefix.slice(1))}`
 }

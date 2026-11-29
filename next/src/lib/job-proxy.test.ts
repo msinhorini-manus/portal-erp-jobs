@@ -71,9 +71,9 @@ describe('public friendly job proxy validates exact identity before SSR without 
       vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json(context)).mockResolvedValueOnce(json({ ...job, site_code: context.site.code })))
       const exact = await proxy(new NextRequest(`https://jobs.portalerp.com/${country}/${collection}/empresa-original/titulo-original/1`))
       expect(exact.status).toBe(200); expect(exact.headers.get('location')).toBeNull()
-      const fetcher = vi.fn().mockResolvedValueOnce(json(context)); vi.stubGlobal('fetch', fetcher)
+      const fetcher = vi.fn().mockResolvedValueOnce(json(context)).mockResolvedValueOnce(json({ ...job, site_code: context.site.code })); vi.stubGlobal('fetch', fetcher)
       expect((await proxy(new NextRequest(`https://jobs.portalerp.com/${country}/vagas/a/b/1`))).status).toBe(404)
-      expect(fetcher).toHaveBeenCalledTimes(1)
+      expect(fetcher).toHaveBeenCalledTimes(2)
     }
   })
   it.each([

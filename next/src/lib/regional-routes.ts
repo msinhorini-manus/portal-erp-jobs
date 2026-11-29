@@ -52,7 +52,7 @@ export function regionalHref(site: Pick<RegionalSite, 'url_prefix' | 'locale'>, 
     if (params[name] === undefined) throw new Error(`Missing route parameter ${name}`)
     return encodeURIComponent(String(params[name]))
   })
-  // Rotas públicas traduzidas por idioma (pt-BR/pt-PT: inalterado; es: /terminos; en: /terms).
+  // País prevalece sobre idioma nas rotas públicas; BR mantém os caminhos internos.
   return regionalizePath(site.url_prefix, localizeInternalPath(slug, site.locale, country))
 }
 export function safeRegionalReturn(value: string | null, prefix: string, fallback: string, companyOnly = false): string {

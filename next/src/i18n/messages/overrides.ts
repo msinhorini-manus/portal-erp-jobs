@@ -31,6 +31,22 @@ export const countryOverrides: Record<string, Partial<Messages>> = {
   // https://servicios.infoleg.gob.ar/infolegInternet/anexos/60000-64999/64790/texact.htm
   // https://www.argentina.gob.ar/aaip/datospersonales/derechos
   AR: {
+    'companies.viewProfile': 'Ver perfil y empleos →',
+    // Termo local para a navegação/listagem; textos legais e currículo não mudam.
+    'nav.jobs': 'Empleos',
+    'jobs.title': 'Buscar empleos',
+    'footer.searchJobs': 'Buscar empleos',
+    'search.aria': 'Buscar empleos',
+    'search.heroButton': 'Buscar empleos',
+    'recent.title': 'Empleos más recientes',
+    'recent.all': 'Ver todos los empleos →',
+    'job.jobs': 'Empleos',
+    'job.back': 'Volver a los empleos',
+    'areas.view': 'Ver empleos',
+    'notfound.jobs': 'Ver empleos',
+    'cand.tab.jobs': 'Buscar empleos',
+    'cand.jobs.title': 'Empleos disponibles',
+    'company.openJobs': 'Empleos disponibles ({n})',
     'privacy.eyebrow': 'Privacidad y Ley 25.326',
     'privacy.meta': 'Política de Privacidad de Portal ERP Jobs conforme a la Ley 25.326 de Protección de Datos Personales de Argentina.',
     'privacy.title': 'Política de Privacidad',
@@ -58,6 +74,22 @@ export const countryOverrides: Record<string, Partial<Messages>> = {
   // https://www.bcn.cl/leychile/navegar?idNorma=1230520
   // Lei 21.855, publicada em 23/11/2026, adiou o regime de 01/12/2026 para 15/10/2027.
   CL: {
+    'companies.viewProfile': 'Ver perfil y empleos →',
+    // Termo local para a navegação/listagem; textos legais e currículo não mudam.
+    'nav.jobs': 'Empleos',
+    'jobs.title': 'Buscar empleos',
+    'footer.searchJobs': 'Buscar empleos',
+    'search.aria': 'Buscar empleos',
+    'search.heroButton': 'Buscar empleos',
+    'recent.title': 'Empleos más recientes',
+    'recent.all': 'Ver todos los empleos →',
+    'job.jobs': 'Empleos',
+    'job.back': 'Volver a los empleos',
+    'areas.view': 'Ver empleos',
+    'notfound.jobs': 'Ver empleos',
+    'cand.tab.jobs': 'Buscar empleos',
+    'cand.jobs.title': 'Empleos disponibles',
+    'company.openJobs': 'Empleos disponibles ({n})',
     'privacy.eyebrow': 'Privacidad y Ley 19.628',
     'privacy.meta': 'Política de Privacidad de Portal ERP Jobs en Chile: Ley 19.628 y transición a la reforma de la Ley 21.719, con vigencia desde el 15 de octubre de 2027.',
     'privacy.title': 'Política de Privacidad',
@@ -132,6 +164,29 @@ export const countryOverrides: Record<string, Partial<Messages>> = {
   // https://www.aepd.es/derechos-y-deberes/ejerce-tus-derechos
   // https://www.edpb.europa.eu/sme/be-compliant/international-data-transfers_en
   ES: {
+    'companies.viewProfile': 'Ver perfil y ofertas de empleo →',
+    'job.notFound': 'Oferta no encontrada',
+    'recent.view': 'Ver oferta →',
+    'recent.viewAria': 'Ver oferta: {title}',
+    // Termo local para a navegação/listagem; textos legais e currículo não mudam.
+    'nav.jobs': 'Ofertas de empleo',
+    'jobs.title': 'Buscar ofertas de empleo',
+    'footer.searchJobs': 'Buscar ofertas de empleo',
+    'search.aria': 'Buscar ofertas de empleo',
+    'search.heroButton': 'Buscar ofertas de empleo',
+    'recent.title': 'Ofertas de empleo más recientes',
+    'recent.all': 'Ver todas las ofertas de empleo →',
+    'job.jobs': 'Ofertas de empleo',
+    'job.back': 'Volver a las ofertas de empleo',
+    'areas.view': 'Ver ofertas de empleo',
+    'notfound.jobs': 'Ver ofertas de empleo',
+    'cand.tab.jobs': 'Buscar ofertas de empleo',
+    'cand.jobs.title': 'Ofertas de empleo disponibles',
+    'company.openJobs': 'Ofertas de empleo disponibles ({n})',
+    'jobs.foundOne': '{n} oferta encontrada',
+    'jobs.foundMany': '{n} ofertas encontradas',
+    'job.metaDesc': 'Consulte la oferta {title} y presente su candidatura en Jobs by Portal ERP',
+    'cand.applications.jobFallback': 'Oferta #{id}',
     'privacy.eyebrow': 'Privacidad y RGPD',
     'privacy.meta': 'Política de Privacidad de Portal ERP Jobs en España conforme al RGPD, Reglamento (UE) 2016/679, y a la Ley Orgánica 3/2018 (LOPDGDD).',
     'privacy.title': 'Política de Privacidad',
@@ -158,6 +213,22 @@ export const countryOverrides: Record<string, Partial<Messages>> = {
   // https://www.cnpd.pt/cidadaos/direitos/
   // RGPD e transferências: fontes EUR-Lex e EDPB indicadas no bloco ES.
   PT: {
+    'companies.viewProfile': 'Ver perfil e ofertas de emprego →',
+    // Termo local para a navegação/listagem; textos legais e currículo não mudam.
+    'nav.jobs': 'Ofertas de emprego',
+    'jobs.title': 'Pesquisar ofertas de emprego',
+    'footer.searchJobs': 'Procurar ofertas de emprego',
+    'search.aria': 'Pesquisar ofertas de emprego',
+    'search.heroButton': 'Procurar ofertas de emprego',
+    'recent.title': 'Ofertas de emprego mais recentes',
+    'recent.all': 'Ver todas as ofertas de emprego →',
+    'job.jobs': 'Ofertas de emprego',
+    'job.back': 'Voltar às ofertas de emprego',
+    'areas.view': 'Ver ofertas de emprego',
+    'notfound.jobs': 'Ver ofertas de emprego',
+    'cand.tab.jobs': 'Procurar ofertas de emprego',
+    'cand.jobs.title': 'Ofertas de emprego disponíveis',
+    'company.openJobs': 'Ofertas de emprego em aberto ({n})',
     'privacy.eyebrow': 'Privacidade e RGPD',
     'privacy.meta': 'Política de Privacidade do Portal ERP Jobs em Portugal, nos termos do RGPD, Regulamento (UE) 2016/679, e da Lei n.º 58/2019.',
     'privacy.title': 'Política de Privacidade',

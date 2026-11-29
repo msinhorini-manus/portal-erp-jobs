@@ -85,7 +85,7 @@ export default function JobDetailPage({ collection = 'vagas' }) {
       setError(null)
 
       const runtime = getRegionalRuntime()
-      if (collection !== jobCollection(runtime.site?.locale)) throw new Error('Vaga não encontrada')
+      if (collection !== jobCollection(runtime.site?.locale, runtime.site?.country_code || runtime.site?.code)) throw new Error('Vaga não encontrada')
       const data = await jobAPI.getById(canonicalJobId(id))
       if (data.is_active === false || data.status && !['active', 'approved'].includes(data.status) || data.expires_at && !(new Date(data.expires_at).getTime() > Date.now())) throw new Error('Vaga não encontrada')
       const target = publicJobLink(data)

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { countryPrefix, defaultCountry } from './lib/regional-routes'
 import { internalApiOrigin, normalizeRequestHost, trustedRegionalHeaders } from './lib/regional-transport'
-import { decidePublicRoute } from './lib/route-i18n'
+import { decidePublicRoute, localizedSegment } from './lib/route-i18n'
 import { canonicalJobProxy } from './lib/job-proxy'
 import { canonicalCompanyProxy } from './lib/company-proxy'
 import { internalReadFetch } from './lib/internal-read-fetch'
@@ -14,7 +14,8 @@ export async function proxy(request: NextRequest) {
   }
   // Country-less public listing path: permanent redirect to the default country (no inference).
   if (request.nextUrl.pathname === '/vagas' || request.nextUrl.pathname === '/vagas/') {
-    const url = new URL(`${countryPrefix(defaultCountry())}/vagas`, request.nextUrl.origin); url.search = request.nextUrl.search
+    const country = defaultCountry()
+    const url = new URL(`${countryPrefix(country)}/${localizedSegment('vagas', undefined, country)}`, request.nextUrl.origin); url.search = request.nextUrl.search
     return NextResponse.redirect(url, 301)
   }
   const country = request.nextUrl.pathname.split('/')[1] || ''

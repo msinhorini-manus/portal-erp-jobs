@@ -12,7 +12,7 @@ describe('shared public job URL contract', () => {
   })
   it.each([['pt-BR', 'br', 'vagas'], ['es-MX', 'mx', 'vacantes'], ['es-CO', 'co', 'vacantes'], ['en-US', 'us', 'jobs']])('maps locale %s to the prepared collection', (locale, country, collection) => {
     expect(jobCollection(locale)).toBe(collection)
-    expect(publicJobPath(job, { ...br, locale, url_prefix: `/${country}` })).toBe(`/${country}/${collection}/snapshot-company/snapshot-title/12`)
+    expect(publicJobPath(job, { ...br, country_code: country.toUpperCase(), code: country.toUpperCase(), locale, url_prefix: `/${country}` })).toBe(`/${country}/${collection}/snapshot-company/snapshot-title/12`)
   })
   it('falls back deterministically only for missing snapshots; handles accents/punctuation/140 max', () => {
     const fallback = { id: 1, title: 'Engenharia Sênior: C++ / ERP', company_name: 'Ação & Gestão Ltda.' }
@@ -45,7 +45,7 @@ describe('shared public job URL contract', () => {
     expect(xml).not.toContain('hreflang')
     expect(xmlEscape('<&"\'>')).toBe('&lt;&amp;&quot;&apos;&gt;')
     expect(() => regionalSitemapXml(br, [{ ...job, public_company_slug: 'evil&name' }], [])).toThrow()
-    expect(regionalSitemapXml({ ...br, locale: 'es-MX' }, [job], [])).toContain('/br/vacantes')
+    expect(regionalSitemapXml({ ...br, locale: 'es-MX' }, [job], [])).toContain('/br/vagas')
     expect(() => regionalSitemapXml({ ...br, locale: 'fr-FR' }, [job], [])).toThrow()
   })
 })

@@ -23,7 +23,7 @@ async function loadPublicJob(params: Props['params']) {
   const { country, id, collection, companySlug, titleSlug } = await params
   const jobId = canonicalJobId(id)
   const context = await getSiteContext(country)
-  if (collection !== jobCollection(context.site.locale)) notFound()
+  if (collection !== jobCollection(context.site.locale, context.site.country_code)) notFound()
   const raw = await getJobById(jobId, { country, context, cache: 'no-store' })
   assertPublicRegionalJob(raw, context.site, jobId)
   const requestedPath = `${context.site.url_prefix}/${collection}/${companySlug}/${titleSlug}/${id}`
@@ -72,7 +72,7 @@ export default async function JobDetailPage({ params }: Props) {
   const companyCanonical = companyPath ? `${requireCanonicalOrigin(site)}${companyPath}` : null
   const employer = jobEmployer(job, t)
   const candidateLinks = jobCandidateLinks(site.url_prefix, jobPath)
-  const jobsPath = `${site.url_prefix}/${jobCollection(site.locale)}`
+  const jobsPath = `${site.url_prefix}/${jobCollection(site.locale, site.country_code)}`
   const salaryOptions = { locale: site.locale, currency: job.salary_currency || site.currency_code || 'BRL' }
   const employmentType: Record<string, string> = {
     clt: 'FULL_TIME', pj: 'CONTRACTOR', contractor: 'CONTRACTOR', internship: 'INTERN', estágio: 'INTERN', part_time: 'PART_TIME', temporary: 'TEMPORARY',

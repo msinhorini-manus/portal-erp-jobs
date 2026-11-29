@@ -43,6 +43,18 @@ describe('home recent jobs integration', () => {
     for (const text of ['"@type":"Organization"', '"name":"Portal ERP Group"', '"@type":"WebSite"', '"name":"Portal ERP Jobs"', '"@id":"https://jobs.portalerp.com/br/#website"', '"target":"https://jobs.portalerp.com/br/vagas?q={search_term_string}"', '"inLanguage":"pt-BR"']) expect(html).toContain(text)
   })
 
+  it.each([
+    ['ES', 'es-ES', 'ofertas-de-empleo'], ['AR', 'es-AR', 'empleos'],
+    ['CL', 'es-CL', 'empleos'], ['PT', 'pt-PT', 'ofertas-de-emprego'],
+  ])('%s: SearchAction usa a coleção pública do país, não o segmento antigo', async (code, locale, collection) => {
+    const prefix = `/${code.toLowerCase()}`
+    mocks.getSiteContext.mockResolvedValue({ site: { ...site, code, country_code: code, locale, url_prefix: prefix }, locale })
+    const html = renderToStaticMarkup(await HomePage())
+    expect(html).toContain(`"target":"https://jobs.portalerp.com${prefix}/${collection}?q={search_term_string}"`)
+    expect(html).not.toContain(`"target":"https://jobs.portalerp.com${prefix}/vagas?`)
+    expect(html).not.toContain(`"target":"https://jobs.portalerp.com${prefix}/vacantes?`)
+  })
+
   it.each([jobs, { jobs }, { jobs: null }, { jobs: 'invalid' }, null])('handles list/envelope/empty responses without fixture cards: %j', async response => {
     mocks.getJobs.mockResolvedValue(response)
     const html = renderToStaticMarkup(await HomePage())

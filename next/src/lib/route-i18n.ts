@@ -3,6 +3,8 @@
  * regionalHref, RegionalLink, sitemap e hreflang. As pastas do app continuam em português.
  * O editor de currículo é privado e pertence ao SPA; não entra em sitemap nem hreflang.
  */
+import { JOB_SEGMENTS } from './public-job-url-core.js'
+
 export type RouteLang = 'pt' | 'es' | 'en'
 
 export const RESUME_SEGMENTS: Readonly<Record<string, string>> = {
@@ -19,7 +21,7 @@ export function resumePath(countryCode: string | undefined | null): string {
 
 type RouteNames = { languages: Record<RouteLang, string>; countries?: Readonly<Record<string, string>> }
 const PUBLIC: Record<string, RouteNames> = {
-  vagas: { languages: { pt: 'vagas', es: 'vacantes', en: 'jobs' } },
+  vagas: { languages: { pt: 'vagas', es: 'vacantes', en: 'jobs' }, countries: JOB_SEGMENTS },
   empresas: { languages: { pt: 'empresas', es: 'empresas', en: 'companies' } },
   areas: { languages: { pt: 'areas', es: 'areas', en: 'areas' } },
   tecnologias: { languages: { pt: 'tecnologias', es: 'tecnologias', en: 'technologies' } },
@@ -68,6 +70,12 @@ export type PublicRouteDecision = { kind: 'rewrite'; internalPath: string } | { 
 export function decidePublicRoute(pathWithoutPrefix: string, locale: string | undefined | null, countryCode?: string | null): PublicRouteDecision {
   if (!/^\/[^?#]+$/.test(pathWithoutPrefix)) return null
   const segment = pathWithoutPrefix.replace(/^\//, '').replace(/\/$/, '')
+  // The former language-only listing remains a permanent alias, never a second index.
+  const jobs = PUBLIC.vagas
+  const jobsName = localizedSegment('vagas', locale, countryCode)
+  if (segment === jobs.languages[routeLang(locale)] && segment !== jobsName) {
+    return { kind: 'redirect', publicPath: `/${jobsName}` }
+  }
   const internal = internalSegment(segment, locale, countryCode)
   if (internal && internal !== segment) return { kind: 'rewrite', internalPath: `/${internal}` }
   if (PUBLIC[segment]) {

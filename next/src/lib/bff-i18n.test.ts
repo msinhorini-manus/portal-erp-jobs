@@ -188,7 +188,7 @@ describe('static regional not-found response', () => {
     const html = await pt.text()
     expect(html).toContain('Esta oferta ou página já não está disponível ou nunca existiu.')
     expect(html).toContain('Ver ofertas de emprego')
-    expect(html).toContain('href="/pt/vagas"')
+    expect(html).toContain('href="/pt/ofertas-de-emprego"')
     expect(html).toContain('lang="pt-PT"')
     expect(pt.headers.get('X-Robots-Tag')).toBe('noindex')
     expect(pt.headers.get('Cache-Control')).toBe('no-store')

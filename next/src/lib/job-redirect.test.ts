@@ -50,7 +50,7 @@ describe('rejected numeric public job route HTTP contract', () => {
     expect(mocks.getJobById).not.toHaveBeenCalled()
   })
   it('rejects localized numerical URLs without activating sites or reading entities', async () => {
-    for (const [country, collection] of [['br', 'jobs'], ['mx', 'vacantes'], ['co', 'vacantes'], ['us', 'jobs'], ['zz', 'vagas']]) {
+    for (const [country, collection] of [['br', 'jobs'], ['mx', 'vacantes'], ['co', 'vacantes'], ['us', 'jobs'], ['pt', 'ofertas-de-emprego'], ['es', 'ofertas-de-empleo'], ['ar', 'empleos'], ['cl', 'empleos'], ['es', 'vacantes'], ['zz', 'vagas']]) {
       for (const [method, handler] of [['GET', localizedGET], ['HEAD', localizedHEAD]] as const) {
         const response = await handler(new Request(`https://jobs.portalerp.com/${country}/${collection}/1`, { method }), params('1', country, collection))
         expect(response.status).toBe(404); expect(response.headers.get('location')).toBeNull()

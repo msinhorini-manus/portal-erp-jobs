@@ -27,6 +27,7 @@ import { HeroSearch } from '@/components/HeroSearch'
 import { RecentJobs } from '@/components/RecentJobs'
 import { getAreas, getJobs } from '@/lib/api'
 import type { RecentJob } from '@/lib/recent-jobs'
+import { localizeInternalPath } from '@/lib/route-i18n'
 import { requireRegionalBaseUrl } from '@/lib/site'
 import { getSiteContext } from '@/lib/site-resolver.server'
 import { getT } from '@/i18n'
@@ -88,7 +89,7 @@ export default async function HomePage() {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'Organization', '@id': `${origin}/#organization`, name: 'Portal ERP Group', url: 'https://portalerp.com', logo: `${site.canonical_origin}/icon.png` },
-      { '@type': 'WebSite', '@id': `${origin}/#website`, name: 'Portal ERP Jobs', url: origin, publisher: { '@id': `${origin}/#organization` }, inLanguage: site.locale, potentialAction: { '@type': 'SearchAction', target: `${origin}/vagas?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
+      { '@type': 'WebSite', '@id': `${origin}/#website`, name: 'Portal ERP Jobs', url: origin, publisher: { '@id': `${origin}/#organization` }, inLanguage: site.locale, potentialAction: { '@type': 'SearchAction', target: `${origin}${localizeInternalPath('/vagas', site.locale, site.country_code)}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
     ],
   }
 
