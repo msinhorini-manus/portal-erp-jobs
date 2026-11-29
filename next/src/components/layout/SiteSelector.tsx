@@ -13,12 +13,22 @@ type Props = {
 
 export function SiteSelector({ currentSite, sites, compact = false }: Props) {
   const t = useT()
-  function changeSite(code: string) {
+  async function changeSite(code: string) {
     const target = sites.find((site) => site.code === code)
     if (!target || target.code === currentSite.code) return
 
     const origin = requireRegionalBaseUrl(target)
-    window.location.assign(origin)
+    // Candidate with a live session keeps it in the new country. Any failure
+    // (no session, inactive country) just navigates normally, as before.
+    let consent = false
+    try {
+      const result = await candidateFetch<{ consent_required?: boolean }>(
+        `/bff/candidate-switch/${target.code.toLowerCase()}`,
+        { method: 'POST', body: '{}' },
+      )
+      consent = Boolean(result.consent_required)
+    } catch { /* sem sessão de candidato: navegação simples */ }
+    window.location.assign(consent ? `${origin}/candidato/dashboard?consent=1` : origin)
   }
 
   return (
