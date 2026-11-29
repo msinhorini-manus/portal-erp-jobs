@@ -1,0 +1,186 @@
+{
+  "resume": {
+    "brand": "Jobs by Portal ERP",
+    "title": "Criador de Currículo",
+    "subtitle": "Crie o seu currículo profissional em minutos",
+    "actions": {
+      "hidePreview": "Ocultar pré-visualização",
+      "showPreview": "Mostrar pré-visualização",
+      "exportPdf": "Exportar PDF",
+      "save": "Guardar",
+      "saving": "A guardar..."
+    },
+    "privacy": {
+      "public": "🌐 Público",
+      "private": "🔒 Privado",
+      "makePrivate": "Clique para tornar privado",
+      "makePublic": "Clique para tornar público"
+    },
+    "messages": {
+      "loadError": "Não foi possível carregar o currículo. Atualize a página e tente novamente.",
+      "privacyError": "Não foi possível atualizar a privacidade.",
+      "nowPublic": "O seu currículo está agora público neste site.",
+      "nowPrivate": "O seu currículo está agora privado neste site.",
+      "deleteConfirm": "Eliminar {{label}} permanentemente do currículo?",
+      "deleted": "Eliminação concluída com sucesso: {{label}}.",
+      "deleteError": "Não foi possível eliminar {{label}}.",
+      "saved": "Currículo guardado e sincronizado com sucesso!",
+      "saveError": "Erro ao guardar o currículo. Reveja os campos e tente novamente."
+    },
+    "errors": {
+      "createdId": "A API não confirmou o identificador do item criado.",
+      "fullName": "Introduza o nome e o apelido."
+    },
+    "sections": {
+      "personal": "Dados Pessoais",
+      "summary": "Resumo Profissional",
+      "experiences": "Experiência",
+      "education": "Formação",
+      "skills": "Tecnologias",
+      "certifications": "Certificações",
+      "projects": "Projetos",
+      "languages": "Idiomas"
+    },
+    "headings": {
+      "experiences": "Experiência Profissional",
+      "experiencePreview": "Experiência Profissional",
+      "education": "Formação Académica",
+      "skills": "Tecnologias e Competências"
+    },
+    "fields": {
+      "fullName": "Nome Completo *",
+      "email": "Email *",
+      "phone": "Telemóvel",
+      "city": "Cidade",
+      "state": "Distrito",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "portfolio": "Portefólio",
+      "jobTitle": "Cargo *",
+      "company": "Empresa *",
+      "startDate": "Data de Início",
+      "endDate": "Data de Fim",
+      "currentJob": "Trabalho aqui atualmente",
+      "description": "Descrição",
+      "degree": "Grau *",
+      "institution": "Instituição *",
+      "studyField": "Área de Estudo *",
+      "name": "Nome *",
+      "level": "Nível",
+      "certificationName": "Nome da Certificação *",
+      "issuer": "Entidade Emissora *",
+      "issueDate": "Data de Emissão",
+      "credentialUrl": "URL da Credencial",
+      "projectName": "Nome do Projeto *",
+      "requiredDescription": "Descrição *",
+      "technologies": "Tecnologias Utilizadas",
+      "projectUrl": "URL do Projeto",
+      "language": "Idioma *",
+      "proficiency": "Nível de Proficiência"
+    },
+    "help": {
+      "email": "O email é gerido na conta e não é alterado neste currículo.",
+      "summaryCount": "{{count}} / 1500 caracteres"
+    },
+    "placeholders": {
+      "fullName": "João Silva",
+      "email": "joao@email.com",
+      "phone": "+351 912 345 678",
+      "city": "Lisboa",
+      "state": "Lisboa",
+      "linkedin": "https://linkedin.com/in/joaosilva",
+      "github": "https://github.com/joaosilva",
+      "portfolio": "https://joaosilva.dev",
+      "summary": "Descreva o seu percurso profissional, competências e objetivos...",
+      "jobTitle": "Programador Full Stack",
+      "company": "Tech Company",
+      "experienceDescription": "Descreva as suas responsabilidades e resultados...",
+      "degree": "Licenciatura",
+      "institution": "Universidade de Lisboa",
+      "studyField": "Ciências da Computação",
+      "skill": "React",
+      "certification": "Ex.: AWS Certified Solutions Architect",
+      "issuer": "Ex.: Amazon Web Services",
+      "url": "https://...",
+      "project": "Ex.: Sistema de Gestão de Inventário",
+      "projectDescription": "Descreva o projeto, as suas funcionalidades e o seu papel...",
+      "technologies": "Ex.: React, Node.js, MongoDB",
+      "language": "Ex.: Inglês"
+    },
+    "add": {
+      "experience": "Adicionar Experiência",
+      "firstExperience": "Adicionar primeira experiência",
+      "education": "Adicionar Formação",
+      "firstEducation": "Adicionar primeira formação",
+      "skill": "Adicionar Tecnologia",
+      "firstSkill": "Adicionar primeira tecnologia",
+      "certification": "Adicionar Certificação",
+      "firstCertification": "Adicionar primeira certificação",
+      "project": "Adicionar Projeto",
+      "firstProject": "Adicionar primeiro projeto",
+      "language": "Adicionar Idioma",
+      "firstLanguage": "Adicionar primeiro idioma"
+    },
+    "items": {
+      "experience": "Experiência #{{number}}",
+      "education": "Formação #{{number}}",
+      "skill": "Tecnologia #{{number}}",
+      "certification": "Certificação #{{number}}",
+      "project": "Projeto #{{number}}",
+      "language": "Idioma #{{number}}"
+    },
+    "empty": {
+      "experiences": "Ainda não adicionou nenhuma experiência",
+      "education": "Ainda não adicionou nenhuma formação",
+      "skills": "Ainda não adicionou nenhuma tecnologia",
+      "certifications": "Ainda não adicionou nenhuma certificação",
+      "projects": "Ainda não adicionou nenhum projeto",
+      "languages": "Ainda não adicionou nenhum idioma"
+    },
+    "delete": {
+      "experience": "esta experiência",
+      "education": "esta formação",
+      "skill": "esta tecnologia",
+      "certification": "esta certificação",
+      "project": "este projeto",
+      "language": "este idioma"
+    },
+    "proficiency": {
+      "basic": "Básico",
+      "intermediate": "Intermédio",
+      "advanced": "Avançado",
+      "expert": "Especialista",
+      "fluent": "Fluente",
+      "native": "Nativo"
+    },
+    "preview": {
+      "name": "O Seu Nome Aqui",
+      "email": "seu@email.com",
+      "location": "A Sua Cidade, Distrito",
+      "jobTitle": "Cargo",
+      "company": "Empresa",
+      "current": "Atual",
+      "degree": "Grau",
+      "institution": "Instituição",
+      "certification": "Certificação",
+      "viewCredential": "Ver credencial",
+      "project": "Projeto",
+      "technologies": "Tecnologias:",
+      "viewProject": "Ver projeto",
+      "language": "Idioma"
+    },
+    "pdf": {
+      "filename": "curriculo.pdf"
+    },
+    "countries": {
+      "BR": "Brasil",
+      "PT": "Portugal",
+      "MX": "México",
+      "AR": "Argentina",
+      "CL": "Chile",
+      "CO": "Colômbia",
+      "ES": "Espanha",
+      "US": "Estados Unidos"
+    }
+  }
+}

@@ -593,5 +593,190 @@
       "accepted": "Approved",
       "withdrawn": "Withdrawn"
     }
+  },
+  "resume": {
+    "brand": "Jobs by Portal ERP",
+    "title": "Resume Builder",
+    "subtitle": "Create your professional resume in minutes",
+    "actions": {
+      "hidePreview": "Hide Preview",
+      "showPreview": "Show Preview",
+      "exportPdf": "Export PDF",
+      "save": "Save",
+      "saving": "Saving..."
+    },
+    "privacy": {
+      "public": "🌐 Public",
+      "private": "🔒 Private",
+      "makePrivate": "Click to make private",
+      "makePublic": "Click to make public"
+    },
+    "messages": {
+      "loadError": "Unable to load your resume. Refresh the page and try again.",
+      "privacyError": "Unable to update privacy settings.",
+      "nowPublic": "Your resume is now public on this site.",
+      "nowPrivate": "Your resume is now private on this site.",
+      "deleteConfirm": "Permanently delete {{label}} from your resume?",
+      "deleted": "Successfully deleted {{label}}.",
+      "deleteError": "Unable to delete {{label}}.",
+      "saved": "Resume saved and synced successfully!",
+      "saveError": "Unable to save your resume. Check the fields and try again."
+    },
+    "errors": {
+      "createdId": "The API did not confirm the ID of the created item.",
+      "fullName": "Enter your first and last name."
+    },
+    "sections": {
+      "personal": "Personal Information",
+      "summary": "Professional Summary",
+      "experiences": "Experience",
+      "education": "Education",
+      "skills": "Technologies",
+      "certifications": "Certifications",
+      "projects": "Projects",
+      "languages": "Languages"
+    },
+    "headings": {
+      "experiences": "Work Experience",
+      "experiencePreview": "Work Experience",
+      "education": "Education",
+      "skills": "Technologies and Skills"
+    },
+    "fields": {
+      "fullName": "Full Name *",
+      "email": "Email *",
+      "phone": "Phone",
+      "city": "City",
+      "state": "State",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "portfolio": "Portfolio",
+      "jobTitle": "Job Title *",
+      "company": "Company *",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "currentJob": "I currently work here",
+      "description": "Description",
+      "degree": "Degree *",
+      "institution": "Institution *",
+      "studyField": "Field of Study *",
+      "name": "Name *",
+      "level": "Level",
+      "certificationName": "Certification Name *",
+      "issuer": "Issuing Organization *",
+      "issueDate": "Issue Date",
+      "credentialUrl": "Credential URL",
+      "projectName": "Project Name *",
+      "requiredDescription": "Description *",
+      "technologies": "Technologies Used",
+      "projectUrl": "Project URL",
+      "language": "Language *",
+      "proficiency": "Proficiency Level"
+    },
+    "help": {
+      "email": "Your email is managed through your account and cannot be changed in this resume.",
+      "summaryCount": "{{count}} / 1500 characters"
+    },
+    "placeholders": {
+      "fullName": "John Smith",
+      "email": "john@email.com",
+      "phone": "(555) 123-4567",
+      "city": "New York",
+      "state": "NY",
+      "linkedin": "https://linkedin.com/in/johnsmith",
+      "github": "https://github.com/johnsmith",
+      "portfolio": "https://johnsmith.dev",
+      "summary": "Describe your career, skills, and goals...",
+      "jobTitle": "Full Stack Developer",
+      "company": "Tech Company",
+      "experienceDescription": "Describe your responsibilities and achievements...",
+      "degree": "Bachelor's Degree",
+      "institution": "New York University",
+      "studyField": "Computer Science",
+      "skill": "React",
+      "certification": "E.g., AWS Certified Solutions Architect",
+      "issuer": "E.g., Amazon Web Services",
+      "url": "https://...",
+      "project": "E.g., Inventory Management System",
+      "projectDescription": "Describe the project, its features, and your role...",
+      "technologies": "E.g., React, Node.js, MongoDB",
+      "language": "E.g., English"
+    },
+    "add": {
+      "experience": "Add Experience",
+      "firstExperience": "Add your first experience",
+      "education": "Add Education",
+      "firstEducation": "Add your first education entry",
+      "skill": "Add Technology",
+      "firstSkill": "Add your first technology",
+      "certification": "Add Certification",
+      "firstCertification": "Add your first certification",
+      "project": "Add Project",
+      "firstProject": "Add your first project",
+      "language": "Add Language",
+      "firstLanguage": "Add your first language"
+    },
+    "items": {
+      "experience": "Experience #{{number}}",
+      "education": "Education #{{number}}",
+      "skill": "Technology #{{number}}",
+      "certification": "Certification #{{number}}",
+      "project": "Project #{{number}}",
+      "language": "Language #{{number}}"
+    },
+    "empty": {
+      "experiences": "No experience added yet",
+      "education": "No education added yet",
+      "skills": "No technologies added yet",
+      "certifications": "No certifications added yet",
+      "projects": "No projects added yet",
+      "languages": "No languages added yet"
+    },
+    "delete": {
+      "experience": "this experience",
+      "education": "this education entry",
+      "skill": "this technology",
+      "certification": "this certification",
+      "project": "this project",
+      "language": "this language"
+    },
+    "proficiency": {
+      "basic": "Basic",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced",
+      "expert": "Expert",
+      "fluent": "Fluent",
+      "native": "Native"
+    },
+    "preview": {
+      "name": "Your Name Here",
+      "email": "you@email.com",
+      "location": "Your City, State",
+      "jobTitle": "Job Title",
+      "company": "Company",
+      "current": "Present",
+      "degree": "Degree",
+      "institution": "Institution",
+      "certification": "Certification",
+      "viewCredential": "View credential",
+      "project": "Project",
+      "technologies": "Technologies:",
+      "viewProject": "View project",
+      "language": "Language"
+    },
+    "pdf": {
+      "filename": "resume.pdf"
+    },
+    "countries": {
+      "BR": "Brazil",
+      "PT": "Portugal",
+      "MX": "Mexico",
+      "AR": "Argentina",
+      "CL": "Chile",
+      "CO": "Colombia",
+      "ES": "Spain",
+      "US": "United States"
+    }
   }
+
 }
