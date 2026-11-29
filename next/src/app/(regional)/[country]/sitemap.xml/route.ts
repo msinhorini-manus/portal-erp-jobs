@@ -15,16 +15,20 @@ async function build(country: string): Promise<string> {
   const inventory = await getSitemapInventory({ country, context })
   if (!Array.isArray(inventory?.jobs) || !Array.isArray(inventory?.companies)) throw new Error('Invalid sitemap inventory')
   const jobs = (inventory.jobs as SitemapEntity[]).map(job => ({ ...job, is_active: true, status: 'active' })).filter(job => publicJob(job))
+  // The public /api/context site carries no numeric id; the inventory reports the site id it was built for.
+  const siteId = Number(inventory.site_id)
+  if (!Number.isSafeInteger(siteId) || siteId < 1) throw new Error('Invalid sitemap inventory site')
+  const site = { ...context.site, id: siteId }
   const companies: SitemapEntity[] = []
   for (const item of inventory.companies as SitemapEntity[]) {
     const id = canonicalCompanyId(item.id)
     if (!validPublicCompanySlug(item.public_profile_slug)) throw new Error('Invalid public company slug snapshot')
-    const company = { ...item, is_active: true, status: 'approved', site_id: context.site.id as number, site_code: context.site.code }
+    const company = { ...item, is_active: true, status: 'approved', site_id: siteId, site_code: site.code }
     if (!publicCompany(company)) continue
-    assertPublicRegionalCompany(company, context.site, id)
+    assertPublicRegionalCompany(company, site, id)
     companies.push(company)
   }
-  return regionalSitemapXml(context.site, jobs, companies)
+  return regionalSitemapXml(site, jobs, companies)
 }
 function refresh(country: string): Promise<string> {
   const running = building.get(country)

@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_DEFAULT_COUNTRY', 'br')
   vi.stubEnv('NEXT_GLOBAL_CANONICAL_ORIGIN', 'https://jobs.portalerp.com')
   mocks.headers.mockResolvedValue(new Headers({ host: 'jobs.portalerp.com' }))
-  mocks.getSiteContext.mockResolvedValue(ctx)
+  mocks.getSiteContext.mockResolvedValue({ ...ctx, site: (({ id: _id, ...rest }) => rest)(ctx.site as any) })
   mocks.resolveSiteFor.mockResolvedValue(ctx)
   mocks.activeSitesFor.mockResolvedValue([br])
   mocks.getJobs.mockResolvedValue({ total: 2, pages: 1, jobs: [{ id: 1, status: 'active', is_active: true }, { id: 2, status: 'active', is_active: true }] })
@@ -35,7 +35,7 @@ async function unavailable(response: Response, body: string) {
 }
 
 
-const inv = { total_jobs: 2, total_companies: 1,
+const inv = { site_id: 1, site_code: 'BR', total_jobs: 2, total_companies: 1,
   jobs: [{ id: 1, public_company_slug: 'acme', public_title_slug: 'dev', updated_at: '2026-11-01T00:00:00' }, { id: 2, public_company_slug: 'acme', public_title_slug: 'qa' }],
   companies: [{ id: 1, public_profile_slug: 'local-company', updated_at: '2026-11-01T00:00:00' }] }
 // Each test uses a fresh module instance so the in-process cache never leaks between tests.
@@ -76,7 +76,7 @@ describe('regional sitemap (light inventory + cache)', () => {
     } finally { vi.useRealTimers() }
   })
   it('rejects malformed inventory instead of publishing a corrupt XML', async () => {
-    for (const bad of [{ jobs: 'x', companies: [] }, { jobs: [], companies: null }, { jobs: [{ id: 'abc', public_company_slug: 'a', public_title_slug: 'b' }], companies: [] },
+    for (const bad of [{ ...inv, site_id: undefined }, { jobs: 'x', companies: [] }, { jobs: [], companies: null }, { jobs: [{ id: 'abc', public_company_slug: 'a', public_title_slug: 'b' }], companies: [] },
       { jobs: [], companies: [{ id: 1, public_profile_slug: 'search' }] }, { jobs: [], companies: [{ id: 1, public_profile_slug: null }] }]) {
       mocks.getSitemapInventory.mockResolvedValue(bad as never)
       const get = await freshGET(); expect((await get()).status).toBe(503)
