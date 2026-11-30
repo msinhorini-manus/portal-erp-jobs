@@ -2,10 +2,12 @@
 import { browserRegionalPath } from '@/lib/regional-routes'
 
 import { useState } from 'react'
+import { useT } from '@/i18n/client'
 
 import { candidateFetch, candidatePath } from '@/lib/candidate-client'
 
 export function ApplyButton({ jobId, jobPath }: { jobId: number; jobPath: string }) {
+  const t = useT()
   const [applied, setApplied] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -29,7 +31,7 @@ export function ApplyButton({ jobId, jobPath }: { jobId: number; jobPath: string
         setApplied(true)
         return
       }
-      setError(reason instanceof Error ? reason.message : 'Não foi possível enviar a candidatura.')
+      setError(reason instanceof Error ? reason.message : t('apply.error'))
     } finally {
       setLoading(false)
     }
@@ -41,7 +43,7 @@ export function ApplyButton({ jobId, jobPath }: { jobId: number; jobPath: string
         disabled
         className="w-full cursor-default rounded-lg bg-green-500 py-3 font-medium text-white"
       >
-        Candidatado
+        {t('apply.done')}
       </button>
     )
   }
@@ -53,7 +55,7 @@ export function ApplyButton({ jobId, jobPath }: { jobId: number; jobPath: string
         disabled={loading}
         className="w-full rounded-lg bg-portal-orange py-3 font-bold text-white transition-colors hover:bg-portal-orange-dark disabled:opacity-50"
       >
-        {loading ? 'Enviando...' : 'Candidatar-se'}
+        {loading ? t('apply.sending') : t('apply.button')}
       </button>
       {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
     </div>

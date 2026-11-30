@@ -58,6 +58,21 @@ def optional_int_arg(name, *, minimum=0):
     return value, None
 
 
+def text_word(column, value):
+    """Whole-word, case-insensitive match used only to RANK results ("java" does not
+    match "javascript"). Filtering still uses text_contains. Terms with symbols
+    (c++, c#, .net) fall back to a plain contains. Kept shallow: SQLite limits
+    nested expressions."""
+    term = value.strip().lower()
+    if not term or not all(char.isalnum() or char == ' ' for char in term):
+        return text_contains(column, value)
+    expression = func.lower(func.coalesce(column, ''))
+    for punct in (',', '.', '/', '(', ')', '-', '|'):
+        expression = func.replace(expression, punct, ' ')
+    escaped = term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    return (' ' + expression + ' ').like(f'% {escaped} %', escape='\\')
+
+
 def text_contains(column, value):
     """Return a literal case/accent-insensitive contains expression for searchable text."""
     normalized = ''.join(

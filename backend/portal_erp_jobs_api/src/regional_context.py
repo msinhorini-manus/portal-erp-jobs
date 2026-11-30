@@ -70,6 +70,17 @@ def resolve_site_from_request() -> Site | None:
     return domains[0].site
 
 
+# Pre-launch mode: an INACTIVE country stays closed to the public (404), but its
+# Admin works so platform admins can prepare it (companies, jobs, importer).
+# Only the admin login/session endpoints and /api/admin/* are reachable; each
+# admin route still requires a platform admin with an AdminSite for the country.
+PRELAUNCH_AUTH_PATHS = frozenset({"/api/auth/login/admin", "/api/auth/refresh", "/api/auth/logout"})
+def is_prelaunch_path(path: str) -> bool:
+    return path in PRELAUNCH_AUTH_PATHS or path == "/api/admin" or path.startswith("/api/admin/")
+def is_prelaunch() -> bool:
+    """True when the current request runs on an inactive (pre-launch) country site."""
+    site = getattr(g, "site", None)
+    return bool(site is not None and not site.is_active)
 def get_current_site() -> Site:
     site = getattr(g, "site", None)
     if site is None:
@@ -93,7 +104,7 @@ def init_regional_context(app) -> None:
         site = resolve_site_from_request()
         if site is None:
             return _error("site_not_found", "Regional site not available.", 404)
-        if not site.is_active:
+        if not site.is_active and not is_prelaunch_path(request.path):
             return _error("site_not_available", "Regional site not available.", 404)
         g.site = site
         g.site_id = site.id

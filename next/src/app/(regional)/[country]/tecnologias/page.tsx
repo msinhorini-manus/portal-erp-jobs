@@ -1,15 +1,13 @@
 import { pageMetadata } from '@/lib/regional-seo.server'
 import { Metadata } from 'next'
 import Link from '@/components/RegionalLink'
+import { getSiteContext } from '@/lib/site-resolver.server'
+import { getT } from '@/i18n'
 import { getSkills } from '@/lib/api'
 
-const baseMetadata: Metadata = {
-  title: 'Tecnologias',
-  description: 'Encontre vagas por tecnologia: SAP, Oracle, Protheus, Python, Java, React, Angular, AWS, Azure e muito mais.',
-  alternates: { canonical: '/tecnologias' },
-}
-
-export default async function TechnologiesPage() {
+export default async function TechnologiesPage({ params }: { params: Promise<{ country: string }> }) {
+  const { site } = await getSiteContext((await params).country)
+  const t = getT(site)
   let technologies: any[] = []
 
   try {
@@ -23,13 +21,13 @@ export default async function TechnologiesPage() {
       {/* Hero */}
       <section className="bg-gradient-to-r from-portal-dark to-portal-dark-light text-white py-16">
         <div className="container mx-auto px-6">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">Tecnologias</h1>
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">{t('tech.title')}</h1>
           <p className="text-xl text-white/90 mb-4">
-            Encontre vagas pela tecnologia que você domina
+            {t('tech.lead')}
           </p>
           <div className="flex items-center gap-2 text-lg">
             <div className="w-2 h-2 bg-portal-orange rounded-full"></div>
-            <span>{technologies.length} tecnologias cadastradas</span>
+            <span>{t('tech.count', { n: technologies.length })}</span>
           </div>
         </div>
       </section>
@@ -37,7 +35,7 @@ export default async function TechnologiesPage() {
       {/* Grid */}
       <section className="container mx-auto px-6 py-12">
         {technologies.length === 0 ? (
-          <p className="text-center text-gray-500 py-12">Nenhuma tecnologia cadastrada ainda.</p>
+          <p className="text-center text-gray-500 py-12">{t('tech.empty')}</p>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {technologies.map((tech: any) => (
@@ -63,5 +61,7 @@ export default async function TechnologiesPage() {
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ country: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const { country } = await params
-  return pageMetadata(baseMetadata, '/tecnologias', country, await searchParams)
+  const { site } = await getSiteContext(country)
+  const t = getT(site)
+  return pageMetadata({ title: t('tech.title'), description: t('tech.meta') }, '/tecnologias', country, await searchParams)
 }

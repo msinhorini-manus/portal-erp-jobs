@@ -4,6 +4,7 @@ import Link from '@/components/RegionalLink'
 import { useEffect, useState } from 'react'
 
 import { BrandLockup } from '@/components/layout/BrandLockup'
+import { useT } from '@/i18n/client'
 
 export function AuthShell({
   title,
@@ -14,17 +15,18 @@ export function AuthShell({
   description: string
   children: React.ReactNode
 }) {
+  const t = useT()
   const [ready, setReady] = useState(false)
   useEffect(() => { setReady(true) }, [])
   return (
     <section className="bg-[linear-gradient(135deg,#eff5f6_0%,#ffffff_52%,#fff7ec_100%)] px-4 py-12 sm:py-16">
       <div className="mx-auto w-full max-w-lg">
-        <Link href="/" className="mx-auto mb-8 block w-fit" aria-label="Jobs by Portal ERP — início">
+        <Link href="/" className="mx-auto mb-8 block w-fit" aria-label={t('auth.homeAria')}>
           <BrandLockup className="w-[220px] sm:w-[250px]" />
         </Link>
         <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-[0_22px_55px_rgba(15,37,48,0.13)] sm:p-8">
           <div className="mb-7 text-center">
-            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-orange-700">O mercado de software trabalha aqui</p>
+            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-orange-700">{t('auth.tagline')}</p>
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-portal-dark">{title}</h1>
             <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
           </div>

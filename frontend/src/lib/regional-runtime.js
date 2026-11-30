@@ -1,3 +1,5 @@
+import { localizeJobPath } from './jobs-route.js'
+
 /** Browser routing hints only. Flask remains the authority for site and permissions. */
 export const ADMIN_SESSION_EXPIRED = 'jobs:admin-session-expired'
 export const ADMIN_EXPIRED_MESSAGE = 'Sua sessão administrativa expirou. Faça login novamente.'
@@ -40,7 +42,8 @@ export function regionalHref(path, context = runtime) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return path
   if (/^\/(admin|api|bff|assets|uploads|_next)(\/|\?|#|$)/.test(path) || /^\/[^/]+\.[^/]+/.test(path)) return path
   if (path === context.prefix || path.startsWith(`${context.prefix}/`) && context.prefix) return path
-  return `${context.prefix}${path === '/' ? '' : path}` || '/'
+  const localized = localizeJobPath(path, context.site?.country_code || context.site?.code || context.prefix?.slice(1), context.site?.locale)
+  return `${context.prefix}${localized === '/' ? '' : localized}` || '/'
 }
 
 /** Use with explicitly configured API overrides; default remains same-origin. */

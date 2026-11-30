@@ -207,7 +207,16 @@ class AdminAccessTests(unittest.TestCase):
             headers = self.headers if name == 'platform' else self._session(name)[0]
             response = self.client.get('/api/admin/access-capabilities', headers=headers)
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.get_json(), {'is_platform_admin': platform, 'can_approve_companies': approve})
+            body = response.get_json()
+            for key in ('can_manage_emails', 'can_edit_email_templates', 'can_publish_email_templates', 'can_activate_email_rules'):
+                self.assertIsInstance(body.pop(key), bool)
+            self.assertEqual(body, {
+                'is_platform_admin': platform,
+                'can_approve_companies': approve,
+                'can_view_applications': name in ('platform', 'regional'),
+                'can_manage_company_access': name in ('platform', 'regional'),
+                'can_view_accounts_as': name in ('platform', 'regional'),
+            })
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
 
     def test_company_approval_capability_uses_permission(self):

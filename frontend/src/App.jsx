@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { resolveRegionalContext } from './lib/regional-context.js'
 import { setRegionalRuntime } from './lib/regional-runtime.js'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { resumePath, resumeCountry, legacyResumeRedirect } from './lib/resume-route.js'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import './App.css'
 import { AuthProvider } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -16,6 +17,7 @@ import CompanySearchPage from './pages/CompanySearchPage'
 import JobDetailPage from './pages/JobDetailPage'
 import CompanyRegisterPage from './pages/CompanyRegisterPage'
 import CompanyLoginPage from './pages/CompanyLoginPage'
+import CompanyInvitationPage from './pages/CompanyInvitationPage'
 import CompanyDashboardPage from './pages/CompanyDashboardPage'
 import PostJobPage from './pages/PostJobPage'
 import MyJobsPage from './pages/MyJobsPage'
@@ -52,6 +54,11 @@ import AdminCandidatesContent from './pages/admin/AdminCandidatesContent'
 import AdminCompaniesContent from './pages/admin/AdminCompaniesContent'
 import AdminJobsContent from './pages/admin/AdminJobsContent'
 import AdminAccessContent from './pages/admin/AdminAccessContent'
+import AdminImportsContent from './pages/admin/AdminImportsContent'
+import AdminEmailsContent from './pages/admin/AdminEmailsContent'
+import AdminCountriesContent from './pages/admin/AdminCountriesContent'
+import AdminApplicationsContent from './pages/admin/AdminApplicationsContent'
+import AdminViewAs from './pages/admin/AdminViewAs'
 
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage'
@@ -78,12 +85,15 @@ function App() {
   }, [])
   if (contextError) return <div role="alert" className="p-8 text-red-800">{contextError}</div>
   if (!regional) return <div role="status" className="p-8 text-gray-600">Validando região...</div>
+  const country = resumeCountry(regional)
+  const oldResumeTarget = legacyResumeRedirect(country)
   return (
     <AuthProvider>
       <Router basename={regional.basename || '/'}>
         <Routes>
           {/* Auth Routes - Sem layout */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/empresa/convite/:token" element={<CompanyInvitationPage />} />
           <Route path="/cadastro/candidato" element={<RegisterCandidatePage />} />
           <Route path="/cadastro/empresa" element={<RegisterCompanyPage />} />
           <Route path="/cadastro/empresa/sucesso" element={<RegisterCompanySuccessPage />} />
@@ -94,6 +104,9 @@ function App() {
 
           {/* Admin Routes - Com layout próprio */}
           <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          <Route path="/admin/visao/empresa/:id" element={<ProtectedRoute requiredType="admin"><AdminViewAs kind="company" /></ProtectedRoute>} />
+          <Route path="/admin/visao/candidato/:id" element={<ProtectedRoute requiredType="admin"><AdminViewAs kind="candidate" /></ProtectedRoute>} />
 
           {/* Admin Routes - Protegidas com AdminLayout */}
           <Route
@@ -114,6 +127,10 @@ function App() {
             <Route path="/admin/candidatos" element={<AdminCandidatesContent />} />
             <Route path="/admin/vagas" element={<AdminJobsContent />} />
             <Route path="/admin/usuarios" element={<AdminAccessContent />} />
+            <Route path="/admin/importacoes" element={<AdminImportsContent />} />
+            <Route path="/admin/emails" element={<AdminEmailsContent />} />
+            <Route path="/admin/paises" element={<AdminCountriesContent />} />
+            <Route path="/admin/candidaturas" element={<AdminApplicationsContent />} />
           </Route>
 
           {/* Rotas com Layout Principal (Navbar + Footer) */}
@@ -223,13 +240,14 @@ function App() {
               }
             />
             <Route
-              path="/candidato/curriculo"
+              path={resumePath(country)}
               element={
                 <ProtectedRoute requiredType="candidate">
                   <ResumeBuilderPage />
                 </ProtectedRoute>
               }
             />
+            {oldResumeTarget && <Route path="/candidato/curriculo" element={<Navigate to={oldResumeTarget} replace />} />}
           </Route>
         </Routes>
       </Router>

@@ -1,3 +1,4 @@
+import { resumePath } from '@/lib/resume-route.js'
 import Link from '@/components/BridgeLink.jsx'
 import { useNavigate } from 'react-router-dom'
 import { Plus, LayoutDashboard, Briefcase, FileText, Users, Building2, LogOut, ChevronDown, User } from 'lucide-react'
@@ -86,7 +87,7 @@ export default function PortalHeader({ user, onLogout, showNav = true }) {
                 <Briefcase size={16} />
                 Buscar Vagas
               </Link>
-              <Link to="/candidato/curriculo" className="hover:text-[#F7941D] transition-colors font-medium flex items-center gap-1.5">
+              <Link to={resumePath()} className="hover:text-[#F7941D] transition-colors font-medium flex items-center gap-1.5">
                 <FileText size={16} />
                 Meu Currículo
               </Link>
@@ -163,7 +164,7 @@ export default function PortalHeader({ user, onLogout, showNav = true }) {
                           Dashboard
                         </Link>
                         <Link
-                          to="/candidato/curriculo"
+                          to={resumePath()}
                           onClick={() => setDropdownOpen(false)}
                           className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-100 transition"
                         >

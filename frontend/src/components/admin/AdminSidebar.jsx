@@ -1,6 +1,8 @@
 import { appFetch } from '@/lib/regional-runtime.js'
+import { canAdminPreview, createImportPreviewClient } from '@/lib/import-preview-client.js'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard,
   Building2,
@@ -11,23 +13,43 @@ import {
   GraduationCap,
   MapPin,
   ShieldCheck,
-  Database
+  Database,
+  FileInput,
+  Mail,
+  ClipboardList,
+  Globe
 } from 'lucide-react'
 
-export default function AdminSidebar() {
+const importClient = createImportPreviewClient()
+
+export default function AdminSidebar({ responsive = false, onNavigate }) {
   const location = useLocation()
+  const { t } = useTranslation()
+  const [emailsAllowed, setEmailsAllowed] = useState(false)
   const [platformAdmin, setPlatformAdmin] = useState(false)
+  const [importAllowed, setImportAllowed] = useState(false)
+  const [applicationsAllowed, setApplicationsAllowed] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
+    let active = true
     appFetch('/api/admin/access-capabilities', {
       headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` },
       signal: controller.signal,
       cache: 'no-store',
     }).then(async response => {
-      if (response.ok) setPlatformAdmin(Boolean((await response.json()).is_platform_admin))
+      if (!response.ok) return
+      const data = await response.json()
+      if (active && !controller.signal.aborted) {
+        setPlatformAdmin(data.is_platform_admin === true)
+        setEmailsAllowed(data.can_manage_emails === true)
+        setApplicationsAllowed(data.can_view_applications === true)
+      }
     }).catch(() => {})
-    return () => controller.abort()
+    importClient.capabilities({ signal: controller.signal }).then(capabilities => {
+      if (active && !controller.signal.aborted) setImportAllowed(canAdminPreview(capabilities))
+    }).catch(() => {})
+    return () => { active = false; controller.abort() }
   }, [])
 
   const isActive = (path) => {
@@ -35,7 +57,7 @@ export default function AdminSidebar() {
   }
 
   const linkClass = (path) => {
-    return `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+    return `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${
       isActive(path)
         ? 'bg-[#F7941D] text-white font-semibold'
         : 'text-gray-700 hover:bg-gray-100'
@@ -55,12 +77,16 @@ export default function AdminSidebar() {
         { path: '/admin/empresas', icon: Building2, label: 'Empresas' },
         { path: '/admin/candidatos', icon: Users, label: 'Candidatos' },
         { path: '/admin/vagas', icon: Briefcase, label: 'Vagas' },
-        ...(platformAdmin ? [{ path: '/admin/usuarios', icon: ShieldCheck, label: 'Usuários e acessos' }] : [])
+        ...(applicationsAllowed ? [{ path: '/admin/candidaturas', icon: ClipboardList, label: t('adminApplications.menu') }] : []),
+        ...(platformAdmin ? [{ path: '/admin/usuarios', icon: ShieldCheck, label: 'Usuários e acessos' }] : []),
+        ...(importAllowed ? [{ path: '/admin/importacoes', icon: FileInput, label: 'Importações' }] : []),
+        ...(emailsAllowed ? [{ path: '/admin/emails', icon: Mail, label: t('adminEmails.menu') }] : [])
       ]
     },
     {
       section: 'Configurações',
       items: [
+        ...(platformAdmin ? [{ path: '/admin/paises', icon: Globe, label: 'Países' }] : []),
         { path: '/admin/levels', icon: GraduationCap, label: 'Níveis de Experiência' },
         { path: '/admin/modalities', icon: MapPin, label: 'Modalidades' },
         { path: '/admin/technologies', icon: Code, label: 'Tecnologias' },
@@ -72,8 +98,8 @@ export default function AdminSidebar() {
   ]
 
   return (
-    <aside className="w-64 bg-white shadow-lg min-h-[calc(100vh-72px)]">
-      <nav className="p-4">
+    <aside className={responsive ? 'w-full bg-white' : 'w-64 bg-white shadow-lg min-h-[calc(100vh-72px)]'}>
+      <nav className="p-4" aria-label={t('adminShell.navigation')}>
         <div className="space-y-1">
           {menuItems.map((group, groupIndex) => (
             <div key={groupIndex}>
@@ -88,9 +114,11 @@ export default function AdminSidebar() {
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={onNavigate}
                     className={linkClass(item.path)}
+                    aria-current={isActive(item.path) ? 'page' : undefined}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-5 h-5" aria-hidden="true" />
                     {item.label}
                   </Link>
                 )

@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
-import { COMPANY_ROUTES } from '../app/(regional)/[country]/bff/company/[...path]/route'
+// These tests isolate transport/auth; bff-i18n.test.ts covers regional resolution.
+vi.mock('./site-resolver.server', () => ({ resolveSiteFor: vi.fn(async () => ({ site: { locale: 'pt-BR', country_code: 'BR' } })) }))
+
+import { COMPANY_ROUTES } from './company-bff-routes'
 import {
   authenticatedCompanyProxy,
   logoutCompanySession,

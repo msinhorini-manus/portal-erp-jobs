@@ -2,8 +2,11 @@
 Admin routes for Portal ERP Jobs
 """
 import hashlib
+import re
+from src.services.email_events import apply_responsible, responsible_payload
 import ipaddress
 
+from sqlalchemy import func, or_
 from flask import Blueprint, current_app, g, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from functools import wraps
@@ -16,6 +19,7 @@ from src.models import (
 from src.regional_access import ensure_candidate_site, validate_session_site
 from src.regional_context import get_current_site
 from src.services.jobs import (
+    JOB_STATUSES,
     apply_job_fields,
     archive_job,
     desired_active,
@@ -207,6 +211,9 @@ def admin_required(fn=None, *, permission=None):
             site = get_current_site()
             if not admin.has_site_access(site.id):
                 return jsonify({'error': 'Administrador não autorizado neste site.'}), 403
+            if not site.is_active and not admin.is_platform_admin:
+                # Pre-launch country: closed to everyone except platform admins.
+                return jsonify({'error': {'code': 'site_not_available', 'message': 'Regional site not available.'}}), 404
             if permission and not admin.has_permission(permission):
                 return jsonify({'error': 'Permissão administrativa insuficiente'}), 403
 
@@ -470,29 +477,37 @@ def get_all_jobs():
         page, per_page, pagination_error = pagination_args()
         if pagination_error:
             return pagination_error
-        status = request.args.get('status', None)
-
-        query = Job.query.filter_by(site_id=get_current_site().id)
-
+        status = (request.args.get('status') or '').strip().lower() or None
+        search = (request.args.get('q') or '').strip()[:100]
+        if status and status not in ('all', 'active', 'inactive') and status not in JOB_STATUSES:
+            return jsonify({'error': 'Status inválido'}), 400
+        base = Job.query.filter_by(site_id=get_current_site().id)
+        if search:
+            base = base.join(Company, Company.id == Job.company_id).filter(or_(
+                text_contains(Job.title, search),
+                text_contains(Company.company_name, search),
+            ))
+        query = base
         if status == 'active':
-            query = query.filter_by(is_active=True)
+            query = query.filter(Job.is_active.is_(True))
         elif status == 'inactive':
-            query = query.filter_by(is_active=False)
-        elif status:
-            query = query.filter_by(status=status.strip().lower())
-
-        pagination = query.order_by(Job.created_at.desc()).paginate(
+            query = query.filter(Job.is_active.is_(False))
+        elif status and status != 'all':
+            query = query.filter(Job.status == status)
+        pagination = query.order_by(Job.created_at.desc(), Job.id.desc()).paginate(
             page=page, per_page=per_page, error_out=False
         )
-
+        counts = {'all': base.count()}
+        for key, count in base.with_entities(Job.status, func.count(Job.id)).group_by(Job.status).all():
+            counts[key or 'unknown'] = count
         return jsonify({
             'jobs': [job.to_dict() for job in pagination.items],
             'total': pagination.total,
             'pages': pagination.pages,
             'current_page': page,
             'per_page': per_page,
+            'status_counts': counts,
         }), 200
-
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -582,6 +597,7 @@ def get_all_companies():
                 'site_status': membership.status,
                 'is_member': membership.is_member,
                 'max_active_jobs': membership.max_active_jobs,
+                'application_contact_email': membership.application_contact_email,
                 'created_at': company.created_at.isoformat() if company.created_at else None,
                 'jobs_count': jobs_count,
                 'active_jobs': active_jobs
@@ -646,6 +662,7 @@ def get_company_details(company_id):
                 'site_status': membership.status,
                 'is_member': membership.is_member,
                 'max_active_jobs': membership.max_active_jobs,
+                'application_contact_email': membership.application_contact_email,
                 'created_at': company.created_at.isoformat() if company.created_at else None,
                 'updated_at': company.updated_at.isoformat() if company.updated_at else None,
                 'global_active': bool(user and user.is_active),
@@ -694,6 +711,30 @@ def update_company(company_id):
 
         if 'phone' in data:
             company.phone = data['phone']
+        if 'cnpj' in data or 'tax_id' in data:
+            # Tax id (CNPJ, RFC, CUIT, NIF, EIN...) is OPTIONAL in every country; empty -> NULL.
+            raw = data.get('cnpj') if 'cnpj' in data else data.get('tax_id')
+            if raw is not None and not isinstance(raw, str):
+                db.session.rollback()
+                return jsonify({'error': 'Identificação fiscal inválida'}), 400
+            tax_id = (raw or '').strip() or None
+            if tax_id and len(tax_id) > 18:
+                db.session.rollback()
+                return jsonify({'error': 'Identificação fiscal inválida (máx. 18 caracteres)'}), 400
+            if tax_id and Company.query.filter(Company.cnpj == tax_id, Company.id != company.id).first():
+                db.session.rollback()
+                return jsonify({'error': 'Identificação fiscal já cadastrada'}), 409
+            company.cnpj = tax_id
+        if 'application_contact_email' in data:
+            contact = data['application_contact_email'] or ''
+            if not isinstance(contact, str):
+                db.session.rollback()
+                return jsonify({'error': 'E-mail de contato inválido'}), 400
+            from src.services.email_events import valid_mailbox
+            if contact and not valid_mailbox(contact):
+                db.session.rollback()
+                return jsonify({'error': 'E-mail de contato inválido'}), 400
+            membership.application_contact_email = contact or None
 
         # Admin-only fields: membership and job limits
         if 'is_member' in data:
@@ -1206,6 +1247,7 @@ def get_job_details(job_id):
             'is_featured': job.is_featured,
             'status': job.status,
             'company_id': job.company_id,
+            **responsible_payload(job),
             **job.public_identity_dict(),
             'created_at': job.created_at.isoformat() if job.created_at else None,
             'applications': applications_data,
@@ -1447,6 +1489,8 @@ def super_admin_required(fn):
             return jsonify({'error': 'Super admin access required'}), 403
         if not admin.has_site_access(get_current_site().id):
             return jsonify({'error': 'Administrador não autorizado neste site.'}), 403
+        if not get_current_site().is_active and not admin.is_platform_admin:
+            return jsonify({'error': {'code': 'site_not_available', 'message': 'Regional site not available.'}}), 404
         g.current_admin = admin
         return fn(*args, **kwargs)
     return wrapper
@@ -1793,6 +1837,7 @@ def create_job():
         try:
             db.session.flush()
             apply_job_fields(job, values)
+            apply_responsible(job, data)
             if 'status' in data:
                 set_job_status(job, data['status'], company_site=company_site)
             elif requested_active:
@@ -1805,7 +1850,7 @@ def create_job():
 
         return jsonify({
             'message': 'Vaga criada com sucesso',
-            'job': job.to_dict()
+            'job': {**job.to_dict(), **responsible_payload(job)}
         }), 201
 
     except Exception as e:
@@ -1832,6 +1877,7 @@ def update_job(job_id):
             target_active = desired_active(data, current=job.is_active)
             explicit_status = data.get('status')
             apply_job_fields(job, values)
+            apply_responsible(job, data)
             if explicit_status is not None:
                 set_job_status(job, explicit_status)
             elif target_active != job.is_active:
@@ -1845,7 +1891,7 @@ def update_job(job_id):
 
         return jsonify({
             'message': 'Vaga atualizada com sucesso',
-            'job': job.to_dict(include_details=True)
+            'job': {**job.to_dict(include_details=True), **responsible_payload(job)}
         }), 200
 
     except Exception as e:

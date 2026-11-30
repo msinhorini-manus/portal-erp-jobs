@@ -1,5 +1,6 @@
 import { assertPublicRegionalCompany, canonicalCompanyId, publicCompanyPath, type PublicCompanyUrlData } from './public-company-url-core.js'
 import { requireCanonicalOrigin, requireRegionalBaseUrl, type RegionalSite } from './site'
+import { localizeInternalPath } from './route-i18n'
 import { canonicalJobId, publicJobPath, type PublicJobUrlData } from './public-job-url-core.js'
 export type SitemapEntity = PublicJobUrlData & PublicCompanyUrlData & { updated_at?: string; created_at?: string; is_active?: boolean; status?: string; expires_at?: string }
 export type ApiPage<T> = { total?: number; pages?: number; current_page?: number; jobs?: T[]; companies?: T[] }
@@ -10,26 +11,29 @@ export function publicCompany(company: SitemapEntity): boolean {
   return company.is_active !== false && (!company.status || company.status === 'approved')
 }
 export async function collectAll<T>(fetchPage: (page: number) => Promise<ApiPage<T>>, key: 'jobs' | 'companies'): Promise<T[]> {
-  const result: T[] = []
-  let pages = 1
-  for (let page = 1; page <= pages; page += 1) {
-    const response = await fetchPage(page)
+  const check = (response: ApiPage<T>, page: number) => {
     if (!Array.isArray(response[key])) throw new Error(`Invalid sitemap ${key} inventory`)
     const count = Number(response.pages ?? 1)
     if (!Number.isInteger(count) || count < 0 || count > 1000) throw new Error('Invalid sitemap pagination')
     if (response.total && count === 0 || response.total && page <= count && !response[key]?.length) throw new Error('Incomplete sitemap inventory')
-    pages = Math.max(count, 1)
-    result.push(...response[key] as T[])
+    return Math.max(count, 1)
+  }
+  const first = await fetchPage(1)
+  const pages = check(first, 1)
+  const result: T[] = [...first[key] as T[]]
+  // Remaining pages in bounded parallel batches; any failure fails the whole inventory.
+  for (let start = 2; start <= pages; start += 6) {
+    const numbers = Array.from({ length: Math.min(6, pages - start + 1) }, (_, i) => start + i)
+    const batch = await Promise.all(numbers.map(async page => { const response = await fetchPage(page); check(response, page); return response[key] as T[] }))
+    for (const items of batch) result.push(...items)
   }
   return result
 }
 export const xmlEscape = (value: string) => value.replace(/[<>&"']/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[char]!))
 export function regionalSitemapXml(site: RegionalSite, jobs: SitemapEntity[], companies: SitemapEntity[]) {
   const base = requireRegionalBaseUrl(site)
-  // Detail collections alone do not homologate future ES/EN static/index routes.
-  if (site.locale !== 'pt-BR') throw new Error('Localized sitemap routes are not homologated')
   const routes = ['', '/vagas', '/empresas', '/areas', '/tecnologias', '/salarios', '/conteudo', '/sobre', '/contato', '/privacidade', '/termos']
-  const urls = routes.map(route => ({ url: `${base}${route}`, date: undefined as string | undefined }))
+  const urls = routes.map(route => ({ url: `${base}${localizeInternalPath(route || '/', site.locale, site.country_code) === '/' ? '' : localizeInternalPath(route, site.locale, site.country_code)}`, date: undefined as string | undefined }))
   for (const [entities, slug, filter] of [[jobs, '/vagas', publicJob], [companies, '/empresas', publicCompany]] as const) {
     for (const entity of entities.filter(filter)) {
       try { slug === '/vagas' ? canonicalJobId(entity.id) : canonicalCompanyId(entity.id) } catch { throw new Error('Invalid sitemap entity ID') }

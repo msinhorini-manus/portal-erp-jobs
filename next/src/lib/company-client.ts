@@ -1,3 +1,4 @@
+import { getT, type MessageKey, type Translate } from '@/i18n'
 import { browserPrefix, browserRegionalPath, safeRegionalReturn } from './regional-routes'
 export type CompanySession = {
   id: number
@@ -98,7 +99,8 @@ function readCookie(name: string) {
 export async function companyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || 'GET').toUpperCase()
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (init.body instanceof FormData) headers.delete('Content-Type')
+  else if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     headers.set('X-CSRF-Token', decodeURIComponent(readCookie('pej_company_csrf')))
   }
@@ -133,6 +135,7 @@ export function normalizeCompanyProfile(payload: Record<string, unknown>): Compa
   }
 }
 
-export function statusLabel(status?: CompanyStatus) {
-  return ({ approved: 'Aprovada', pending: 'Em análise', rejected: 'Rejeitada', suspended: 'Suspensa' } as Record<string, string>)[status || ''] || 'Não informado'
+export function statusLabel(status?: CompanyStatus, t: Translate = getT(undefined)) {
+  const keys: Record<string, MessageKey> = { approved: 'panel.companyStatus.approved', pending: 'panel.companyStatus.pending', rejected: 'panel.companyStatus.rejected', suspended: 'panel.companyStatus.suspended' }
+  return t(keys[status || ''] || 'panel.companyStatus.unknown')
 }

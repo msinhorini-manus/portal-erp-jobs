@@ -57,6 +57,12 @@ class Config:
     SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
     SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "false").lower() == "true"
     RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+    MAIL_API_BASE_URL = os.getenv("MAIL_API_BASE_URL", "").strip()
+    MAIL_API_TOKEN = os.getenv("MAIL_API_TOKEN", "")
+    MAIL_API_TIMEOUT_SECONDS = os.getenv("MAIL_API_TIMEOUT_SECONDS", "10").strip()
+    MAIL_API_SENSITIVE_LINKS_APPROVED = os.getenv(
+        "MAIL_API_SENSITIVE_LINKS_APPROVED", "false"
+    ).lower() == "true"
 
     AUTH_LOGIN_RATE_LIMIT = int(os.getenv("AUTH_LOGIN_RATE_LIMIT", "10"))
     AUTH_LOGIN_RATE_WINDOW = int(os.getenv("AUTH_LOGIN_RATE_WINDOW", "900"))
@@ -64,6 +70,18 @@ class Config:
     AUTH_FORGOT_RATE_WINDOW = int(os.getenv("AUTH_FORGOT_RATE_WINDOW", "3600"))
     AUTH_RESET_RATE_LIMIT = int(os.getenv("AUTH_RESET_RATE_LIMIT", "10"))
     AUTH_RESET_RATE_WINDOW = int(os.getenv("AUTH_RESET_RATE_WINDOW", "3600"))
+    # Preview only: empty or invalid digest disables the agent.
+    IMPORT_PREVIEW_AGENT_TOKEN_SHA256 = os.getenv("IMPORT_PREVIEW_AGENT_TOKEN_SHA256", "").strip()
+    IMPORT_PREVIEW_REQUEST_RATE_LIMIT = 60
+    IMPORT_PREVIEW_UPLOAD_RATE_LIMIT = 6
+    # Stage 2: writes only pending jobs for existing approved companies. Off by default.
+    EMAIL_EVENTS_ENABLED = os.getenv("EMAIL_EVENTS_ENABLED", "false").strip().lower() == "true"
+    # Operational allowlist: templates for other countries/locales may exist, but nothing runs there.
+    EMAIL_EVENTS_ALLOWED_SITES = os.getenv("EMAIL_EVENTS_ALLOWED_SITES", "BR")
+    EMAIL_EVENTS_ALLOWED_LOCALES = os.getenv("EMAIL_EVENTS_ALLOWED_LOCALES", "pt-BR")
+    IMPORT_EXECUTION_ENABLED = os.getenv("IMPORT_EXECUTION_ENABLED", "false").strip().lower() == "true"
+    IMPORT_EXECUTION_MAX_JOBS = 200
+    IMPORT_EXECUTION_RATE_LIMIT = 6
 
     CORS_ORIGINS = _csv_env(
         "CORS_ORIGINS",

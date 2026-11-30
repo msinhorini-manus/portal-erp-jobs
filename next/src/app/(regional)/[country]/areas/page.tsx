@@ -2,13 +2,12 @@ import { pageMetadata } from '@/lib/regional-seo.server'
 import { Metadata } from 'next'
 import Link from '@/components/RegionalLink'
 import { getAreas } from '@/lib/api'
+import { areaPresentation } from '@/lib/area-presentation'
+import { getSiteContext } from '@/lib/site-resolver.server'
+import { getT, messagesFor } from '@/i18n'
 import { Code2, Settings, Headphones, Cloud, Database, Shield, Users, Smartphone, CheckCircle, Brain, Cpu, TrendingUp, FileText, Palette, Target, UserPlus, Megaphone, GraduationCap } from 'lucide-react'
 
-const baseMetadata: Metadata = {
-  title: 'Áreas de Atuação',
-  description: 'Explore vagas por área de especialização no setor de software e ERP. Desenvolvimento, Consultoria, DevOps, Dados, Segurança e mais.',
-  alternates: { canonical: '/areas' },
-}
+const baseMetadata: Metadata = { alternates: { canonical: '/areas' } }
 
 const iconMap: Record<string, any> = {
   Code2, Code: Code2, Settings, Headphones, Cloud, Database, Shield, Users, Users2: Users,
@@ -31,6 +30,8 @@ const colorMap: Record<string, string> = {
 }
 
 export default async function AreasPage() {
+  const { site } = await getSiteContext()
+  const t = getT(site)
   let areas: any[] = []
 
   try {
@@ -44,13 +45,13 @@ export default async function AreasPage() {
       {/* Hero */}
       <section className="bg-gradient-to-r from-portal-dark to-portal-dark-light text-white py-16">
         <div className="container mx-auto px-6">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">Áreas de Atuação</h1>
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">{t('areas.title')}</h1>
           <p className="text-xl text-white/90 mb-4">
-            Explore vagas por área de especialização
+            {t('areas.hero')}
           </p>
           <div className="flex items-center gap-2 text-lg">
             <div className="w-2 h-2 bg-portal-orange rounded-full"></div>
-            <span>{areas.length} áreas disponíveis</span>
+            <span>{t('areas.count', { n: areas.length })}</span>
           </div>
         </div>
       </section>
@@ -61,6 +62,7 @@ export default async function AreasPage() {
           {areas.map((area: any) => {
             const Icon = iconMap[area.icon] || Code2
             const bgColor = colorMap[area.color] || 'bg-blue-500'
+            const { displayName, displayDescription } = areaPresentation(area, site.locale)
             return (
               <Link
                 key={area.id}
@@ -73,15 +75,15 @@ export default async function AreasPage() {
                       <Icon className="w-8 h-8 text-white" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-bold text-xl text-portal-dark mb-1">{area.name}</h3>
-                      <p className="text-gray-600 text-sm">{area.description}</p>
+                      <h3 className="font-bold text-xl text-portal-dark mb-1">{displayName}</h3>
+                      <p className="text-gray-600 text-sm">{displayDescription}</p>
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-portal-orange font-semibold">
-                      {area.job_count ? `${area.job_count} vagas` : 'Ver vagas'}
+                      {area.job_count ? t('areas.jobs', { n: area.job_count }) : t('areas.view')}
                     </span>
-                    <span className="text-gray-500 text-sm hover:text-portal-orange">Ver Vagas →</span>
+                    <span className="text-gray-500 text-sm hover:text-portal-orange">{t('areas.viewArrow')}</span>
                   </div>
                 </div>
               </Link>
@@ -95,5 +97,7 @@ export default async function AreasPage() {
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ country: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const { country } = await params
-  return pageMetadata(baseMetadata, '/areas', country, await searchParams)
+  const { site } = await getSiteContext(country)
+  const m = messagesFor(site)
+  return pageMetadata({ ...baseMetadata, title: m['areas.title'], description: m['areas.meta'] }, '/areas', country, await searchParams)
 }

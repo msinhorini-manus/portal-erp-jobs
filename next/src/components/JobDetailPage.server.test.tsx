@@ -26,6 +26,29 @@ describe('job SSR exact friendly identity without permanent redirects', () => {
     expect(html).toContain('data-job-path="/br/vagas/empresa-original/titulo-original/1"')
     expect(mocks.permanentRedirect).not.toHaveBeenCalled()
   })
+  it.each([
+    ['ES', 'es-ES', 'ofertas-de-empleo', 'Ofertas de empleo'],
+    ['AR', 'es-AR', 'empleos', 'Empleos'], ['CL', 'es-CL', 'empleos', 'Empleos'],
+    ['PT', 'pt-PT', 'ofertas-de-emprego', 'Ofertas de emprego'],
+  ])('%s: SSR, canonical, OG, JobPosting, breadcrumb e retorno de candidatura usam o país', async (code, locale, collection, label) => {
+    const prefix = `/${code.toLowerCase()}`
+    mocks.getSiteContext.mockResolvedValue({ site: { ...site, code, country_code: code, locale, url_prefix: prefix }, locale })
+    mocks.getJobById.mockResolvedValue({ ...job, site_code: code })
+    const values = { country: code.toLowerCase(), collection }
+    const path = `${prefix}/${collection}/empresa-original/titulo-original/1`
+    const canonical = `https://jobs.portalerp.com${path}`
+    const metadata = await generateMetadata({ params: params(values) })
+    expect(metadata.alternates?.canonical).toBe(canonical)
+    expect(metadata.openGraph).toMatchObject({ url: canonical })
+    const html = renderToStaticMarkup(await JobDetailPage({ params: params(values) }))
+    expect(html).toContain(`"url":"${canonical}"`)
+    expect(html).toContain(`data-job-path="${path}"`)
+    expect(html).toContain(`href="${prefix}/${collection}"`)
+    expect(html).toContain(label)
+    expect(html).toContain(encodeURIComponent(path))
+    expect(html).not.toContain(`${prefix}/vacantes`)
+    expect(html).not.toContain(`${prefix}/vagas`)
+  })
   it.each([{ companySlug: 'wrong' }, { titleSlug: 'wrong' }, { companySlug: 'Empresa-original' }, { id: '01' }, { collection: 'jobs' }])('returns 404 with noindex metadata on non-exact route %j without redirect', async changes => {
     const metadata = await generateMetadata({ params: params(changes) })
     expect(metadata).toEqual({ title: 'Vaga não encontrada', robots: { index: false, follow: false } })

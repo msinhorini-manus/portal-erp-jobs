@@ -18,6 +18,8 @@ class AdminPermission:
     MANAGE_CANDIDATES = 'manage_candidates'
     MANAGE_COMPANIES = 'manage_companies'
     APPROVE_COMPANIES = 'approve_companies'
+    MANAGE_COMPANY_ACCESS = 'manage_company_access'
+    VIEW_ACCOUNTS_AS = 'view_accounts_as'
 
     # Content Management
     MANAGE_JOBS = 'manage_jobs'
@@ -30,12 +32,19 @@ class AdminPermission:
 
     # Reports & Analytics
     VIEW_REPORTS = 'view_reports'
+    VIEW_APPLICATIONS = 'view_applications'
     EXPORT_DATA = 'export_data'
+    MANAGE_EMAILS = 'manage_emails'  # view the Central (templates, rules, history)
+    EDIT_EMAIL_TEMPLATES = 'edit_email_templates'
+    PUBLISH_EMAIL_TEMPLATES = 'publish_email_templates'
+    ACTIVATE_EMAIL_RULES = 'activate_email_rules'
 
 # Default permissions by role
 DEFAULT_PERMISSIONS = {
     AdminRole.SUPER_ADMIN: {
         AdminPermission.MANAGE_ADMINS: True,
+        AdminPermission.MANAGE_COMPANY_ACCESS: True,
+        AdminPermission.VIEW_ACCOUNTS_AS: True,
         AdminPermission.MANAGE_USERS: True,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: True,
@@ -48,10 +57,14 @@ DEFAULT_PERMISSIONS = {
         AdminPermission.MANAGE_TECHNOLOGIES: True,
         AdminPermission.MANAGE_SOFTWARES: True,
         AdminPermission.VIEW_REPORTS: True,
+        AdminPermission.VIEW_APPLICATIONS: True,
         AdminPermission.EXPORT_DATA: True,
+        AdminPermission.MANAGE_EMAILS: True,
     },
     AdminRole.ADMIN: {
         AdminPermission.MANAGE_ADMINS: False,
+        AdminPermission.MANAGE_COMPANY_ACCESS: False,
+        AdminPermission.VIEW_ACCOUNTS_AS: False,
         AdminPermission.MANAGE_USERS: True,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: True,
@@ -64,10 +77,13 @@ DEFAULT_PERMISSIONS = {
         AdminPermission.MANAGE_TECHNOLOGIES: True,
         AdminPermission.MANAGE_SOFTWARES: True,
         AdminPermission.VIEW_REPORTS: True,
+        AdminPermission.VIEW_APPLICATIONS: False,
         AdminPermission.EXPORT_DATA: False,
     },
     AdminRole.MODERATOR: {
         AdminPermission.MANAGE_ADMINS: False,
+        AdminPermission.MANAGE_COMPANY_ACCESS: False,
+        AdminPermission.VIEW_ACCOUNTS_AS: False,
         AdminPermission.MANAGE_USERS: False,
         AdminPermission.MANAGE_CANDIDATES: True,
         AdminPermission.MANAGE_COMPANIES: False,
@@ -80,6 +96,7 @@ DEFAULT_PERMISSIONS = {
         AdminPermission.MANAGE_TECHNOLOGIES: False,
         AdminPermission.MANAGE_SOFTWARES: False,
         AdminPermission.VIEW_REPORTS: True,
+        AdminPermission.VIEW_APPLICATIONS: False,
         AdminPermission.EXPORT_DATA: False,
     }
 }

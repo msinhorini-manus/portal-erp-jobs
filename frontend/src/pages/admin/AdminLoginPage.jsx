@@ -1,15 +1,19 @@
-import { appFetch, ADMIN_EXPIRED_MESSAGE } from '@/lib/regional-runtime.js'
+import { appFetch, ADMIN_EXPIRED_MESSAGE, getRegionalRuntime } from '@/lib/regional-runtime.js'
+import { ADMIN_LOGIN_COUNTRIES, adminCountryPrefix } from '@/lib/admin-countries.js'
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function AdminLoginPage() {
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [countryCode, setCountryCode] = useState(() => {
+    const context = getRegionalRuntime();
+    return context.basename && ADMIN_LOGIN_COUNTRIES.some(country => country.code === context.site?.code) ? context.site.code : 'BR';
+  });
   const [error, setError] = useState(params.get('reason') === 'session-expired' ? ADMIN_EXPIRED_MESSAGE : '');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
   const { login } = useAuth();
 
   const handleSubmit = async (e) => {
@@ -17,8 +21,9 @@ export default function AdminLoginPage() {
     setError('');
     setLoading(true);
 
+    const countryName = ADMIN_LOGIN_COUNTRIES.find(country => country.code === countryCode)?.name || countryCode;
     try {
-      const response = await appFetch('/api/auth/login/admin', {
+      const response = await appFetch(`${adminCountryPrefix(countryCode)}/api/auth/login/admin`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -35,7 +40,7 @@ export default function AdminLoginPage() {
       if (response.ok) {
         // Check if user is actually an admin
         if (data.user_type !== 'admin') {
-          setError('Acesso negado. Apenas administradores podem acessar este painel.');
+          setError(`${countryName}: Acesso negado. Apenas administradores podem acessar este painel.`);
           return;
         }
 
@@ -60,14 +65,15 @@ export default function AdminLoginPage() {
           name: data.name || 'Admin'
         }, 'admin');
 
-        // Redirect to admin dashboard
-        navigate('/admin');
+        // Full reload resolves the newly issued token's country before any Admin API call.
+        window.location.assign('/admin');
       } else {
-        setError(typeof data.error === 'string' ? data.error : data.error?.message || data.message || 'Email ou senha inválidos');
+        const message = typeof data.error === 'string' ? data.error : data.error?.message || data.message || 'Email ou senha inválidos';
+        setError(`${countryName}: ${message}`);
       }
     } catch (error) {
       if (error.name === 'AbortError') return;
-      setError('Erro ao conectar com o servidor. Tente novamente.');
+      setError(`${countryName}: Erro ao conectar com o servidor. Tente novamente.`);
     } finally {
       setLoading(false);
     }
@@ -96,15 +102,22 @@ export default function AdminLoginPage() {
           </h2>
 
           {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg flex items-center">
+            <div role="alert" className="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg flex items-center">
               <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293-1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label htmlFor="admin-country" className="block text-sm font-medium text-gray-700 mb-2">País</label>
+              <select id="admin-country" value={countryCode} disabled={loading} onChange={event => setCountryCode(event.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+                {ADMIN_LOGIN_COUNTRIES.map(country => <option key={country.code} value={country.code}>{country.name} ({country.code})</option>)}
+              </select>
+              <p className="mt-2 text-xs text-gray-600">Países em pré-lançamento exigem acesso autorizado de administrador da plataforma.</p>
+            </div>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                 Email

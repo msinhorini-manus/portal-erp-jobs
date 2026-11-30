@@ -345,6 +345,13 @@ export const jobAPI = {
   getById: async (jobId) => {
     return fetchAPI(`/jobs/${jobId}`);
   },
+  getMine: async (jobId) => {
+    return fetchAPI(`/jobs/my-jobs/${jobId}`);
+  },
+  responsibles: async () => {
+    const data = await fetchAPI('/jobs/responsibles');
+    return data.items || [];
+  },
 
   /**
    * Update job

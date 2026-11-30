@@ -1,0 +1,135 @@
+[
+  {
+    "id": 13,
+    "name": "Administrativo & Financeiro",
+    "description": "Contratos, Licenças, Financeiro, Compras",
+    "icon": "FileText",
+    "color": "gray"
+  },
+  {
+    "id": 11,
+    "name": "Blockchain & Web3",
+    "description": "Criptomoedas, Smart Contracts, DeFi",
+    "icon": "Coins",
+    "color": "cyan"
+  },
+  {
+    "id": 2,
+    "name": "Consultoria & ERP",
+    "description": "SAP, Oracle, Protheus",
+    "icon": "Settings",
+    "color": "green"
+  },
+  {
+    "id": 5,
+    "name": "Dados & Analytics",
+    "description": "Data Science, BI",
+    "icon": "Database",
+    "color": "purple"
+  },
+  {
+    "id": 1,
+    "name": "Desenvolvimento",
+    "description": "Frontend, Backend, Full Stack",
+    "icon": "Code2",
+    "color": "blue"
+  },
+  {
+    "id": 4,
+    "name": "DevOps & Cloud",
+    "description": "AWS, Azure, Kubernetes",
+    "icon": "Cloud",
+    "color": "cyan"
+  },
+  {
+    "id": 7,
+    "name": "Gestão & Liderança",
+    "description": "Tech Lead, IT Manager",
+    "icon": "Users",
+    "color": "pink"
+  },
+  {
+    "id": 10,
+    "name": "Inteligência Artificial",
+    "description": "Machine Learning, Deep Learning, NLP",
+    "icon": "Brain",
+    "color": "purple"
+  },
+  {
+    "id": 19,
+    "name": "IoT & Automação",
+    "description": "Industrial, Embedded Systems, Indústria 4.0",
+    "icon": "Cpu",
+    "color": "green"
+  },
+  {
+    "id": 17,
+    "name": "Marketing Digital",
+    "description": "Growth, SEO, Performance, Conteúdo",
+    "icon": "Megaphone",
+    "color": "red"
+  },
+  {
+    "id": 8,
+    "name": "Mobile",
+    "description": "iOS, Android, React Native",
+    "icon": "Smartphone",
+    "color": "green"
+  },
+  {
+    "id": 15,
+    "name": "Produto & Projetos",
+    "description": "Product Manager, Scrum Master, PMO",
+    "icon": "Target",
+    "color": "indigo"
+  },
+  {
+    "id": 9,
+    "name": "QA & Testes",
+    "description": "QA, Testes Automatizados",
+    "icon": "CheckCircle",
+    "color": "yellow"
+  },
+  {
+    "id": 16,
+    "name": "RH & Recrutamento Tech",
+    "description": "Tech Recruiter, People Analytics, DHO",
+    "icon": "UserPlus",
+    "color": "teal"
+  },
+  {
+    "id": 6,
+    "name": "Segurança",
+    "description": "Cybersecurity, InfoSec",
+    "icon": "Shield",
+    "color": "red"
+  },
+  {
+    "id": 3,
+    "name": "Suporte & Infraestrutura",
+    "description": "L1, L2, L3, SysAdmin",
+    "icon": "Headphones",
+    "color": "orange"
+  },
+  {
+    "id": 18,
+    "name": "Treinamento & Implantação",
+    "description": "Consultoria Funcional, Key User, Change Management",
+    "icon": "GraduationCap",
+    "color": "blue"
+  },
+  {
+    "id": 14,
+    "name": "UX/UI Design",
+    "description": "Product Design, UX Research, Interface",
+    "icon": "Palette",
+    "color": "pink"
+  },
+  {
+    "id": 12,
+    "name": "Vendas & Pré-Vendas",
+    "description": "Sales Engineer, Account Manager, Inside Sales",
+    "icon": "TrendingUp",
+    "color": "orange"
+  }
+]

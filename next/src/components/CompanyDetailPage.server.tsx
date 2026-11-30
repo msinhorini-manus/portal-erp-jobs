@@ -3,10 +3,14 @@ import { publicJob } from '@/lib/regional-sitemap'
 import { Metadata } from 'next'
 import Link from '@/components/RegionalLink'
 import { notFound } from 'next/navigation'
+import { EmployerLogo } from '@/components/EmployerLogo'
+import { MemberBadge } from '@/components/MemberBadge'
 import { ApiError, getCompanyBySlug } from '@/lib/api'
 import { Building2, MapPin, Users, Globe, Mail, Phone, ArrowLeft, Briefcase } from 'lucide-react'
 import { getSiteContext } from '@/lib/site-resolver.server'
+import { safeEmployerLogo } from '@/lib/employer-logo'
 import { openGraphLocale } from '@/lib/site'
+import { getT } from '@/i18n'
 import { assertPublicRegionalCompany, canonicalCompanyId, companyCollection, publicCompanyCanonical, publicCompanyPath, validPublicCompanySlug } from '@/lib/public-company-url'
 
 type Props = { params: Promise<{ country: string; collection: string; companySlug: string }> }
@@ -33,15 +37,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     throw error
   }
   const { company, site } = data
-  const companyName = company.company_name || company.trade_name || company.name || 'Empresa'
+  const t = getT(site)
+  const companyName = company.company_name || company.trade_name || company.name || t('company.fallbackName')
   const canonical = publicCompanyCanonical(company, site)
   return {
-    title: `${companyName} - Empresa`,
-    description: company.description?.substring(0, 160) || `Perfil da empresa ${companyName} no Jobs by Portal ERP`,
+    title: t('company.title', { name: companyName }),
+    description: company.description?.substring(0, 160) || t('company.metaDesc', { name: companyName }),
     alternates: { canonical },
     openGraph: {
-      title: `${companyName} - Empresa`,
-      description: company.description?.substring(0, 160) || `Perfil da empresa ${companyName} no Jobs by Portal ERP`,
+      title: t('company.title', { name: companyName }),
+      description: company.description?.substring(0, 160) || t('company.metaDesc', { name: companyName }),
       type: 'website', url: canonical, locale: openGraphLocale(site),
       ...(company.logo_url ? { images: [{ url: company.logo_url }] } : {}),
     },
@@ -49,8 +54,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function CompanyDetailPage({ params }: Props) {
   const { company, site } = await loadPublicCompany(params)
+  const t = getT(site)
   const canonical = publicCompanyCanonical(company, site)
-  const companyName = company.company_name || company.trade_name || company.name || 'Empresa'
+  const companyName = company.company_name || company.trade_name || company.name || t('company.fallbackName')
+  const logo = safeEmployerLogo(company.logo_url)
   const organization = {
     '@context': 'https://schema.org', '@type': 'Organization',
     '@id': `${canonical}#organization`, name: companyName, url: canonical,
@@ -68,14 +75,15 @@ export default async function CompanyDetailPage({ params }: Props) {
         <div className="container mx-auto px-6">
           <Link href={`${site.url_prefix}/${companyCollection(site.locale)}`} className="inline-flex items-center gap-2 text-white/70 hover:text-white mb-4 text-sm">
             <ArrowLeft className="w-4 h-4" />
-            Voltar para empresas
+            {t('company.back')}
           </Link>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-white/10 rounded-xl flex items-center justify-center">
-              <Building2 className="w-8 h-8 text-portal-orange" />
+            <div className="w-16 h-16 shrink-0 bg-white/10 rounded-xl flex items-center justify-center">
+              {company.logo_url ? <EmployerLogo name={companyName} src={logo} size="profile" /> : <Building2 className="w-8 h-8 text-portal-orange" />}
             </div>
-            <div>
-              <h1 className="text-3xl font-bold">{companyName}</h1>
+            <div className="min-w-0">
+              <h1 className="break-words text-3xl font-bold">{companyName}</h1>
+              <MemberBadge isMember={company.is_member} />
               <div className="flex flex-wrap items-center gap-4 mt-1 text-white/80">
                 {company.sector && <span>{company.sector}</span>}
                 {company.city && (
@@ -103,9 +111,9 @@ export default async function CompanyDetailPage({ params }: Props) {
           <div className="lg:col-span-2 space-y-6">
             {/* About */}
             <div className="bg-white rounded-xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold text-portal-dark mb-4">Sobre a Empresa</h2>
+              <h2 className="text-xl font-bold text-portal-dark mb-4">{t('company.about')}</h2>
               <p className="text-gray-700 whitespace-pre-wrap">
-                {company.description || 'Descrição não disponível.'}
+                {company.description || t('company.noDescription')}
               </p>
             </div>
 
@@ -113,7 +121,7 @@ export default async function CompanyDetailPage({ params }: Props) {
             {company.jobs && company.jobs.length > 0 && (
               <div className="bg-white rounded-xl p-6 shadow-sm">
                 <h2 className="text-xl font-bold text-portal-dark mb-4">
-                  Vagas Abertas ({company.jobs.length})
+                  {t('company.openJobs', { n: company.jobs.length })}
                 </h2>
                 <div className="space-y-3">
                   {company.jobs.map((job: any) => (
@@ -140,7 +148,7 @@ export default async function CompanyDetailPage({ params }: Props) {
           <div className="space-y-6">
             {/* Contact Info */}
             <div className="bg-white rounded-xl p-6 shadow-sm">
-              <h3 className="font-bold text-portal-dark mb-4">Informações</h3>
+              <h3 className="font-bold text-portal-dark mb-4">{t('company.info')}</h3>
               <div className="space-y-3 text-sm">
                 {company.website && (
                   <a
@@ -168,7 +176,7 @@ export default async function CompanyDetailPage({ params }: Props) {
                 {company.founded_year && (
                   <div className="flex items-center gap-2 text-gray-600">
                     <Briefcase className="w-4 h-4" />
-                    Fundada em {company.founded_year}
+                    {t('company.founded', { year: company.founded_year })}
                   </div>
                 )}
               </div>
@@ -176,15 +184,15 @@ export default async function CompanyDetailPage({ params }: Props) {
 
             {/* CTA */}
             <div className="bg-portal-orange/10 rounded-xl p-6 border border-portal-orange/20">
-              <h3 className="font-bold text-portal-dark mb-2">Quer trabalhar aqui?</h3>
+              <h3 className="font-bold text-portal-dark mb-2">{t('company.ctaTitle')}</h3>
               <p className="text-gray-600 text-sm mb-4">
-                Cadastre seu currículo e candidate-se às vagas desta empresa.
+                {t('company.ctaBody')}
               </p>
               <Link
                 href="/candidato/cadastro"
                 className="block text-center bg-portal-orange hover:bg-portal-orange-dark text-white py-2.5 rounded-lg font-medium transition-colors"
               >
-                Cadastrar Currículo
+                {t('company.ctaButton')}
               </Link>
             </div>
           </div>

@@ -78,7 +78,7 @@ test('parallel Admin 401 responses notify session expiration only once', async (
 })
 
 test('403, 500, login/recovery 401 and external 401 never clear auth', async () => {
-  for (const [url, status] of [['/api/admin/access-users', 403], ['/api/admin/jobs', 500], ['/api/auth/login/admin', 401], ['/api/auth/reset-password', 401], ['https://external.test/api/admin/jobs', 401], ['/bff/candidate/resume', 401]]) {
+  for (const [url, status] of [['/api/admin/access-users', 403], ['/api/admin/jobs', 500], ['/api/auth/login/admin', 401], ['/mx/api/auth/login/admin', 401], ['/api/auth/reset-password', 401], ['https://external.test/api/admin/jobs', 401], ['/bff/candidate/resume', 401]]) {
     const store = storage()
     let events = 0
     await appFetch(url, {}, { storage: store, fetch: async () => reply({}, status), onAdminExpired: () => events++ })
@@ -140,15 +140,21 @@ test('production-built SPA on loopback uses the same regional bootstrap as produ
   assert.deepEqual(calls, ['/br/api/context'])
 })
 
-test('future Admin site claims resolve via active catalog + context, not body site_id', async () => {
-  const calls = []
-  const result = await resolveRegionalContext({ location: location('/admin'), storage: storage('admin', 'ZZ'), fetch: async url => {
-    calls.push(url)
-    return reply(url.endsWith('/sites') ? { sites: [site(), site('ZZ')] } : { site: site(url.startsWith('/zz') ? 'ZZ' : 'BR'), locale: 'pt-BR' })
-  } })
-  assert.equal(result.prefix, '/zz')
-  assert.equal(result.basename, '')
-  assert.deepEqual(calls, ['/br/api/context', '/br/api/sites', '/zz/api/context'])
+test('Admin claims resolve active and inactive countries via authenticated site-context, never public catalog', async () => {
+  for (const active of [true, false]) {
+    const calls = []
+    const store = storage('admin', 'ZZ')
+    const result = await resolveRegionalContext({ location: location('/admin/paises'), storage: store, fetch: async (url, options) => {
+      calls.push([url, options])
+      return reply(url === '/zz/api/admin/site-context' ? { site: site('ZZ', active), prelaunch: !active } : { site: site(), locale: 'pt-BR' })
+    } })
+    assert.equal(result.prefix, '/zz')
+    assert.equal(result.basename, '')
+    assert.equal(result.site.is_active, active)
+    assert.deepEqual(calls.map(([url]) => url), ['/br/api/context', '/zz/api/admin/site-context'])
+    assert.equal(calls[0][1].headers, undefined)
+    assert.deepEqual(calls[1][1], { credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${store.getItem('authToken')}` } })
+  }
 })
 
 test('invalid/inactive/unknown context fails closed without silently falling back', async () => {
@@ -159,6 +165,46 @@ test('invalid/inactive/unknown context fails closed without silently falling bac
   await assert.rejects(resolveRegionalContext({ location: location('/zz/candidato/curriculo'), fetch: async url => { calls.push(url); return reply({}, 404) } }))
   assert.deepEqual(calls, ['/zz/api/context'])
   await assert.rejects(resolveRegionalContext({ location: location(), storage: storage('admin', 'ZZ'), fetch: async url => reply(url.endsWith('/sites') ? { sites: [site()] } : { site: site() }) }))
+})
+
+test('Admin site-context rejects a mismatching site or prefix and propagates 401/403/404 failure', async () => {
+  for (const current of [site(), { ...site('ZZ', false), url_prefix: '/mx' }, { ...site('ZZ'), url_prefix: '/ZZ' }, { ...site('ZZ'), url_prefix: '' }, { ...site('ZZ'), url_prefix: '//zz' }, undefined]) {
+    await assert.rejects(resolveRegionalContext({ location: location(), storage: storage('admin', 'ZZ'), fetch: async url => reply({ site: url.endsWith('/admin/site-context') ? current : site() }) }))
+  }
+  for (const status of [401, 403, 404]) {
+    const calls = []
+    await assert.rejects(resolveRegionalContext({ location: location(), storage: storage('admin', 'ZZ'), fetch: async url => {
+      calls.push(url)
+      return url.endsWith('/admin/site-context') ? reply({ error: 'Denied' }, status) : reply({ site: site() })
+    } }), /Não foi possível validar a região/)
+    assert.deepEqual(calls, ['/br/api/context', '/zz/api/admin/site-context'])
+  }
+})
+
+test('invalid country claims fail before catalog or administrative context requests', async () => {
+  for (const code of ['', 'mx', 'MEX', 'M1', '/MX', 'MX/../BR', 'MX?x=1']) {
+    const calls = []
+    await assert.rejects(resolveRegionalContext({ location: location(), storage: storage('admin', code), fetch: async url => { calls.push(url); return reply({ site: site() }) } }), /região da sessão administrativa/)
+    assert.deepEqual(calls, ['/br/api/context'])
+  }
+})
+
+test('legacy and development Admin claim mismatches keep the domain error without switching countries', async () => {
+  for (const hostname of ['jobs.portalerp.com.br', 'localhost', '127.0.0.1']) {
+    const calls = []
+    await assert.rejects(resolveRegionalContext({ location: location('/admin', hostname), developmentMode: hostname !== 'jobs.portalerp.com.br', storage: storage('admin', 'MX'), fetch: async url => { calls.push(url); return reply({ site: { ...site(), url_prefix: '' } }) } }), /A sessão não corresponde à região deste domínio/)
+    assert.deepEqual(calls, ['/api/context'])
+  }
+})
+
+test('public routes ignore stored Admin claims and still reject inactive countries', async () => {
+  for (const pathname of ['/', '/br/vagas']) {
+    const calls = []
+    const result = await resolveRegionalContext({ location: location(pathname), storage: storage('admin', 'MX'), fetch: async url => { calls.push(url); return reply({ site: site() }) } })
+    assert.equal(result.site.code, 'BR')
+    assert.deepEqual(calls, ['/br/api/context'])
+  }
+  await assert.rejects(resolveRegionalContext({ location: location('/mx/vagas'), storage: storage('admin', 'MX'), fetch: async () => reply({ site: site('MX', false) }) }), /Região inexistente ou inativa/)
 })
 
 test('explicit Admin login can recover from old/inactive claims', async () => {
@@ -185,4 +231,51 @@ test('integration sources preserve approval, recovery, BFF bridge and explicit e
   const api = await read('services/api.js')
   assert.match(api, /appFetch\(`\/bff\/candidate/)
   assert.doesNotMatch(api, /console\.error/)
+})
+
+test('prefixed Admin resolves the same authorized country and sets Router basename', async () => {
+  for (const active of [true, false]) {
+    const calls = []
+    const store = storage('admin', 'MX')
+    const result = await resolveRegionalContext({ location: location('/mx/admin/importacoes'), storage: store, fetch: async (url, options) => {
+      calls.push([url, options])
+      return reply({ site: site('MX', active), prelaunch: !active })
+    } })
+    assert.deepEqual(result, { prefix: '/mx', basename: '/mx', site: site('MX', active), admin: true })
+    assert.deepEqual(calls.map(([url]) => url), ['/mx/api/admin/site-context'])
+    assert.equal(calls[0][1].headers.Authorization, `Bearer ${store.getItem('authToken')}`)
+  }
+})
+
+test('prefixed Admin does not silently open another country from stored claims', async () => {
+  const calls = []
+  await assert.rejects(resolveRegionalContext({ location: location('/mx/admin/importacoes'), storage: storage('admin', 'BR'), fetch: async url => {
+    calls.push(url)
+    return reply({ site: site() })
+  } }), /país deste endereço não corresponde/)
+  assert.deepEqual(calls, [])
+})
+
+test('prefixed Admin rejects mismatched API context, missing membership and expired tokens', async () => {
+  for (const current of [site('BR'), { ...site('MX'), url_prefix: '/br' }, undefined]) {
+    await assert.rejects(resolveRegionalContext({ location: location('/mx/admin/importacoes'), storage: storage('admin', 'MX'), fetch: async () => reply({ site: current }) }), /Contexto regional inconsistente/)
+  }
+  for (const status of [401, 403, 404]) {
+    await assert.rejects(resolveRegionalContext({ location: location('/mx/admin/importacoes'), storage: storage('admin', 'MX'), fetch: async () => reply({}, status) }), /Não foi possível validar a região/)
+  }
+})
+
+test('prefixed Admin login ignores previous country claim and unsigned visitor gets the public country context', async () => {
+  for (const [path, store] of [['/mx/admin/login', storage('admin', 'BR')], ['/mx/admin/importacoes', storage('candidate')]]) {
+    const calls = []
+    const result = await resolveRegionalContext({ location: location(path), storage: store, fetch: async (url, options) => {
+      calls.push([url, options])
+      return reply({ site: site('MX') })
+    } })
+    assert.equal(result.admin, true)
+    assert.equal(result.prefix, '/mx')
+    assert.equal(result.basename, '/mx')
+    assert.deepEqual(calls.map(([url]) => url), ['/mx/api/context'])
+    assert.equal(calls[0][1].headers, undefined)
+  }
 })

@@ -1,5 +1,8 @@
 'use client'
 
+import { useT, useLocale } from '@/i18n/client'
+import { areaName } from '@/lib/area-presentation'
+
 import { useRouter } from '@/lib/regional-navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
@@ -42,6 +45,8 @@ const initial: FormState = {
 }
 
 export function CompanyJobForm({ jobId }: { jobId?: string }) {
+  const t = useT()
+  const locale = useLocale()
   const router = useRouter()
   const editing = Boolean(jobId)
   const [form, setForm] = useState(initial)
@@ -93,7 +98,7 @@ export function CompanyJobForm({ jobId }: { jobId?: string }) {
         setSelectedSkillIds(job.skill_ids || job.skills_detailed?.map(item => item.skill_id) || [])
       }
     }).catch(reason => {
-      setError(reason instanceof Error ? reason.message : 'Não foi possível preparar o formulário.')
+      setError(reason instanceof Error ? reason.message : t('form.job.prepareFailed'))
     }).finally(() => setLoading(false))
   }, [jobId])
 
@@ -130,59 +135,59 @@ export function CompanyJobForm({ jobId }: { jobId?: string }) {
       router.push('/empresa/vagas')
       router.refresh()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar a vaga.')
+      setError(reason instanceof Error ? reason.message : t('form.job.saveFailed'))
     } finally {
       setBusy(false)
     }
   }
 
-  if (loading || canManage === null) return <p className="py-16 text-center text-slate-600">Carregando formulário...</p>
-  if (!canManage) return <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900"><h2 className="text-xl font-bold">Permissão insuficiente</h2><p className="mt-2">Seu papel permite consultar vagas, mas não criar nem editar publicações.</p></div>
+  if (loading || canManage === null) return <p className="py-16 text-center text-slate-600">{t('form.job.loading')}</p>
+  if (!canManage) return <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900"><h2 className="text-xl font-bold">{t('form.permissionDenied')}</h2><p className="mt-2">{t('form.job.permissionNote')}</p></div>
 
   return <div className="mx-auto max-w-4xl space-y-6">
     <div>
-      <p className="text-sm font-semibold text-orange-600">{editing ? 'Edição' : 'Nova publicação'}</p>
-      <h2 className="text-3xl font-bold text-slate-950">{editing ? 'Editar vaga' : 'Publicar vaga'}</h2>
-      <p className="mt-1 text-slate-600">País e moeda são determinados pelo site regional. A empresa é inferida da sessão no servidor.</p>
+      <p className="text-sm font-semibold text-orange-600">{editing ? t('form.job.editing') : t('form.job.new')}</p>
+      <h2 className="text-3xl font-bold text-slate-950">{editing ? t('form.job.edit') : t('form.job.publish')}</h2>
+      <p className="mt-1 text-slate-600">{t('form.job.regionNote')}</p>
     </div>
     {error && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">{error}</div>}
     <form onSubmit={submit} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <Section title="Informações principais">
-        <Field label="Título" value={form.title} onChange={value => update('title', value)} required wide />
-        <label className="text-sm font-medium text-slate-700">Área
+      <Section title={t('form.job.main')}>
+        <Field label={t('form.job.title')} value={form.title} onChange={value => update('title', value)} required wide />
+        <label className="text-sm font-medium text-slate-700">{t('form.job.area')}
           <select required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" value={form.area_id} onChange={event => {
             const item = areas.find(area => area.id === Number(event.target.value))
             update('area_id', event.target.value)
             update('area', item?.name || '')
           }}>
-            <option value="">Selecione</option>
-            {areas.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            <option value="">{t('form.select')}</option>
+            {areas.map(item => <option key={item.id} value={item.id}>{areaName(item.name, locale)}</option>)}
           </select>
         </label>
-        <label className="text-sm font-medium text-slate-700">Senioridade
+        <label className="text-sm font-medium text-slate-700">{t('form.job.level')}
           <select className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" value={form.seniority_level} onChange={event => update('seniority_level', event.target.value)}>
-            <option value="">Selecione</option>
+            <option value="">{t('form.select')}</option>
             {levels.map(item => <option key={item.id} value={item.value || item.name.toLocaleLowerCase()}>{item.name}</option>)}
           </select>
         </label>
-        <label className="text-sm font-medium text-slate-700">Modalidade
+        <label className="text-sm font-medium text-slate-700">{t('form.job.modality')}
           <select className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" value={form.work_modality} onChange={event => update('work_modality', event.target.value)}>
-            <option value="">Selecione</option>
+            <option value="">{t('form.select')}</option>
             {modalities.map(item => <option key={item.id} value={item.value || item.name.toLocaleLowerCase()}>{item.name}</option>)}
           </select>
         </label>
-        <label className="text-sm font-medium text-slate-700">Contrato
+        <label className="text-sm font-medium text-slate-700">{t('form.job.contract')}
           <select className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" value={form.contract_type} onChange={event => update('contract_type', event.target.value)}>
-            <option value="clt">CLT</option><option value="pj">PJ</option><option value="freelance">Freelance</option><option value="internship">Estágio</option>
+            <option value="clt">{t('form.job.contract.clt')}</option><option value="pj">{t('form.job.contract.pj')}</option><option value="freelance">{t('form.job.contract.freelance')}</option><option value="internship">{t('form.job.contract.internship')}</option>
           </select>
         </label>
       </Section>
-      <Section title="Conteúdo da vaga">
-        <TextArea label="Descrição" value={form.description} onChange={value => update('description', value)} required />
-        <TextArea label="Requisitos" value={form.requirements} onChange={value => update('requirements', value)} />
-        <TextArea label="Responsabilidades" value={form.responsibilities} onChange={value => update('responsibilities', value)} />
-        <TextArea label="Benefícios" value={form.benefits} onChange={value => update('benefits', value)} />
-        <label className="text-sm font-medium text-slate-700 sm:col-span-2">Competências e tecnologias
+      <Section title={t('form.job.content')}>
+        <TextArea label={t('form.description')} value={form.description} onChange={value => update('description', value)} required />
+        <TextArea label={t('form.job.requirements')} value={form.requirements} onChange={value => update('requirements', value)} />
+        <TextArea label={t('form.job.responsibilities')} value={form.responsibilities} onChange={value => update('responsibilities', value)} />
+        <TextArea label={t('form.job.benefits')} value={form.benefits} onChange={value => update('benefits', value)} />
+        <label className="text-sm font-medium text-slate-700 sm:col-span-2">{t('form.job.skills')}
           <select
             multiple
             size={8}
@@ -192,18 +197,18 @@ export function CompanyJobForm({ jobId }: { jobId?: string }) {
           >
             {skills.map(item => <option key={item.id} value={item.id}>{item.category ? `${item.category} — ` : ''}{item.name}</option>)}
           </select>
-          <span className="mt-1 block text-xs font-normal text-slate-500">Use Ctrl/Cmd para selecionar mais de uma competência. A seleção substitui a lista atual ao salvar.</span>
+          <span className="mt-1 block text-xs font-normal text-slate-500">{t('form.job.skillsHint')}</span>
         </label>
       </Section>
-      <Section title="Remuneração e localização">
-        <Field label="Salário mínimo" value={form.min_salary} onChange={value => update('min_salary', value)} type="number" />
-        <Field label="Salário máximo" value={form.max_salary} onChange={value => update('max_salary', value)} type="number" />
-        <Field label="Cidade" value={form.city} onChange={value => update('city', value)} />
-        <Field label="Estado" value={form.state} onChange={value => update('state', value)} />
+      <Section title={t('form.job.salaryLocation')}>
+        <Field label={t('form.job.minSalary')} value={form.min_salary} onChange={value => update('min_salary', value)} type="number" />
+        <Field label={t('form.job.maxSalary')} value={form.max_salary} onChange={value => update('max_salary', value)} type="number" />
+        <Field label={t('form.city')} value={form.city} onChange={value => update('city', value)} />
+        <Field label={t('form.state')} value={form.state} onChange={value => update('state', value)} />
       </Section>
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button type="button" onClick={() => router.push('/empresa/vagas')} className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700">Cancelar</button>
-        <button disabled={busy} className="rounded-lg bg-orange-500 px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? 'Salvando...' : editing ? 'Salvar alterações' : 'Publicar vaga'}</button>
+        <button type="button" onClick={() => router.push('/empresa/vagas')} className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700">{t('form.cancel')}</button>
+        <button disabled={busy} className="rounded-lg bg-orange-500 px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? t('form.saving') : editing ? t('form.saveChanges') : t('form.job.publish')}</button>
       </div>
     </form>
   </div>
