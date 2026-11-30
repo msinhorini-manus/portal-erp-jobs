@@ -9,6 +9,7 @@ import { ApplyButton } from '@/components/ApplyButton'
 import { EmployerLogo } from '@/components/EmployerLogo'
 import { JobText } from '@/components/JobText'
 import { hasJobText, jobCandidateLinks, jobDisplayDescription, jobEmployer, sanitizeJobCompany, jobModalityLabel, jobContractLabel, jobSeniorityLabel, jobDetailSalaryValue, jobDate } from '@/lib/job-presentation'
+import { areaName } from '@/lib/area-presentation'
 import { regionalizePath } from '@/lib/regional-routes'
 import { getSiteContext } from '@/lib/site-resolver.server'
 import { getT } from '@/i18n'
@@ -66,6 +67,7 @@ export default async function JobDetailPage({ params }: Props) {
   try { data = await loadPublicJob(params) } catch { notFound() }
   const { job, site } = data
   const t = getT(site)
+  const displayArea = areaName(job.area, site.locale)
   const canonical = publicJobCanonical(job, site)
   const jobPath = publicJobPath(job, site)
   const companyPath = publicJobCompanyPath(job, site)
@@ -122,12 +124,12 @@ export default async function JobDetailPage({ params }: Props) {
       },
     } : {}),
     ...(job.skills?.length ? { skills: job.skills.join(', ') } : {}),
-    ...(job.area ? { industry: job.area } : {}),
+    ...(job.area ? { industry: displayArea } : {}),
   }
   const cardClass = 'min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6'
   const information = [
     [t('job.fContract'), job.contract_type && jobContractLabel(job.contract_type, t)],
-    [t('job.fArea'), job.area],
+    [t('job.fArea'), displayArea],
     [t('job.fModality'), job.work_modality && jobModalityLabel(job.work_modality, t)],
     [t('job.fLevel'), job.seniority_level && jobSeniorityLabel(job.seniority_level, t)],
     [t('job.fLocation'), job.location],
@@ -141,7 +143,7 @@ export default async function JobDetailPage({ params }: Props) {
           <Link href={regionalizePath(site.url_prefix, '/')} className="hover:text-portal-dark">{t('job.home')}</Link>
           <span aria-hidden="true">/</span>
           <Link href={jobsPath} className="hover:text-portal-dark">{t('job.jobs')}</Link>
-          {job.area && <><span aria-hidden="true">/</span><span className="break-words">{job.area}</span></>}
+          {job.area && <><span aria-hidden="true">/</span><span className="break-words">{displayArea}</span></>}
         </nav>
         <Link href={jobsPath} className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-portal-dark">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

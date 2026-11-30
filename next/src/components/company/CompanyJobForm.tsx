@@ -1,6 +1,7 @@
 'use client'
 
-import { useT } from '@/i18n/client'
+import { useT, useLocale } from '@/i18n/client'
+import { areaName } from '@/lib/area-presentation'
 
 import { useRouter } from '@/lib/regional-navigation'
 import { FormEvent, useEffect, useState } from 'react'
@@ -45,6 +46,7 @@ const initial: FormState = {
 
 export function CompanyJobForm({ jobId }: { jobId?: string }) {
   const t = useT()
+  const locale = useLocale()
   const router = useRouter()
   const editing = Boolean(jobId)
   const [form, setForm] = useState(initial)
@@ -159,7 +161,7 @@ export function CompanyJobForm({ jobId }: { jobId?: string }) {
             update('area', item?.name || '')
           }}>
             <option value="">{t('form.select')}</option>
-            {areas.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {areas.map(item => <option key={item.id} value={item.id}>{areaName(item.name, locale)}</option>)}
           </select>
         </label>
         <label className="text-sm font-medium text-slate-700">{t('form.job.level')}

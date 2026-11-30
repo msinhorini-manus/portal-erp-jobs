@@ -26,6 +26,7 @@ import {
 import { HeroSearch } from '@/components/HeroSearch'
 import { RecentJobs } from '@/components/RecentJobs'
 import { getAreas, getJobs } from '@/lib/api'
+import { areaPresentation } from '@/lib/area-presentation'
 import type { RecentJob } from '@/lib/recent-jobs'
 import { localizeInternalPath } from '@/lib/route-i18n'
 import { requireRegionalBaseUrl } from '@/lib/site'
@@ -125,6 +126,7 @@ export default async function HomePage() {
             {areas.slice(0, 9).map((area) => {
               const Icon = iconMap[area.icon || ''] || Code2
               const bgColor = colorMap[area.color || ''] || 'bg-blue-600'
+              const { displayName, displayDescription } = areaPresentation(area, site.locale)
               return (
                 <Link
                   key={area.id}
@@ -134,8 +136,8 @@ export default async function HomePage() {
                   <div className="flex items-start gap-4">
                     <div className={`${bgColor} rounded-xl p-3`}><Icon className="h-6 w-6 text-white" /></div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-lg font-bold text-portal-dark transition group-hover:text-orange-700">{area.name}</h3>
-                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">{area.description}</p>
+                      <h3 className="font-display text-lg font-bold text-portal-dark transition group-hover:text-orange-700">{displayName}</h3>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">{displayDescription}</p>
                       <p className="mt-3 text-sm font-bold text-portal-orange">{area.job_count ? t('areas.jobs', { n: area.job_count }) : t('areas.view')} →</p>
                     </div>
                   </div>

@@ -2,6 +2,7 @@ import { pageMetadata } from '@/lib/regional-seo.server'
 import { Metadata } from 'next'
 import Link from '@/components/RegionalLink'
 import { getAreas } from '@/lib/api'
+import { areaPresentation } from '@/lib/area-presentation'
 import { getSiteContext } from '@/lib/site-resolver.server'
 import { getT, messagesFor } from '@/i18n'
 import { Code2, Settings, Headphones, Cloud, Database, Shield, Users, Smartphone, CheckCircle, Brain, Cpu, TrendingUp, FileText, Palette, Target, UserPlus, Megaphone, GraduationCap } from 'lucide-react'
@@ -61,6 +62,7 @@ export default async function AreasPage() {
           {areas.map((area: any) => {
             const Icon = iconMap[area.icon] || Code2
             const bgColor = colorMap[area.color] || 'bg-blue-500'
+            const { displayName, displayDescription } = areaPresentation(area, site.locale)
             return (
               <Link
                 key={area.id}
@@ -73,8 +75,8 @@ export default async function AreasPage() {
                       <Icon className="w-8 h-8 text-white" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-bold text-xl text-portal-dark mb-1">{area.name}</h3>
-                      <p className="text-gray-600 text-sm">{area.description}</p>
+                      <h3 className="font-bold text-xl text-portal-dark mb-1">{displayName}</h3>
+                      <p className="text-gray-600 text-sm">{displayDescription}</p>
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
