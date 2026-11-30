@@ -63,8 +63,11 @@ export async function proxy(request: NextRequest) {
         const url = new URL(`${prefix}${decision.publicPath}`, request.nextUrl.origin); url.search = request.nextUrl.search
         return NextResponse.redirect(url, 301)
       }
-      let internalUrl: URL | null = null
-      if (decision?.kind === 'rewrite') { internalUrl = request.nextUrl.clone(); internalUrl.pathname = `${prefix}${decision.internalPath}` }
+      if (decision?.kind === 'rewrite') {
+        // Use relative beforeFiles rewrites; NextURL normalizes the HTTP listen
+        // IP to localhost and an absolute rewrite can be mistaken for external.
+        h.set('x-next-regional-rewrite', decision.internalPath.slice(1))
+      }
       h.set('x-next-regional-country', country)
       h.set('x-next-regional-prefix', prefix)
       h.set('x-next-regional-path', request.nextUrl.pathname)
@@ -73,7 +76,6 @@ export async function proxy(request: NextRequest) {
         h.set('X-Regional-Host', host)
         h.set('X-Regional-Prefix', prefix)
       }
-      if (internalUrl) return NextResponse.rewrite(internalUrl, { request: { headers: h } })
     } catch (error) {
       if (phase) regionalDiagnostic(observation, 'regional-proxy', phase, 'failure', contextStatus, error)
       return new NextResponse('Regional service unavailable', { status: 503 })

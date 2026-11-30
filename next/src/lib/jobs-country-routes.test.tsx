@@ -123,7 +123,9 @@ describe('proxy de listagem/detalhe por país com contextos sintéticos, sem ati
     const canonical = await proxy(new NextRequest(`https://jobs.portalerp.com${index}?q=erp`))
     expect(canonical.status).toBe(200)
     expect(canonical.headers.get('location')).toBeNull()
-    if (segment !== 'vagas') expect(canonical.headers.get('x-middleware-rewrite')).toBe(`https://jobs.portalerp.com${site.url_prefix}/vagas?q=erp`)
+    expect(canonical.headers.get('x-middleware-rewrite')).toBeNull()
+    expect(canonical.headers.get('x-middleware-request-x-next-regional-rewrite')).toBe(segment !== 'vagas' ? 'vagas' : null)
+    expect(canonical.headers.get('x-middleware-next')).toBe('1')
     for (const alias of new Set(['vagas', legacy(locale)])) {
       if (alias === segment) continue
       for (const suffix of ['', '/']) {
