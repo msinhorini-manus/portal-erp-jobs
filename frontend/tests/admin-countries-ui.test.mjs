@@ -236,3 +236,16 @@ test('Failed selected-country login shows country name and backend message witho
     assert.deepEqual(env.redirects, [])
   } finally { app.close(); env.close() }
 })
+
+test('Prefixed Mexico login starts with Mexico selected, root Admin still starts with Brazil', () => {
+  const env = loginEnvironment(new Response('{}', { status: 200 }))
+  try {
+    for (const [basename, expected] of [['/mx', 'MX'], ['', 'BR']]) {
+      setRegionalRuntime({ prefix: '/mx', basename, site: mx, admin: true })
+      const app = machine(LoginPage)
+      try {
+        assert.equal(find(app.render(), node => node.type === 'select').props.value, expected)
+      } finally { app.close() }
+    }
+  } finally { env.close() }
+})

@@ -1,4 +1,4 @@
-import { appFetch, ADMIN_EXPIRED_MESSAGE } from '@/lib/regional-runtime.js'
+import { appFetch, ADMIN_EXPIRED_MESSAGE, getRegionalRuntime } from '@/lib/regional-runtime.js'
 import { ADMIN_LOGIN_COUNTRIES, adminCountryPrefix } from '@/lib/admin-countries.js'
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -8,7 +8,10 @@ export default function AdminLoginPage() {
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [countryCode, setCountryCode] = useState('BR');
+  const [countryCode, setCountryCode] = useState(() => {
+    const context = getRegionalRuntime();
+    return context.basename && ADMIN_LOGIN_COUNTRIES.some(country => country.code === context.site?.code) ? context.site.code : 'BR';
+  });
   const [error, setError] = useState(params.get('reason') === 'session-expired' ? ADMIN_EXPIRED_MESSAGE : '');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();

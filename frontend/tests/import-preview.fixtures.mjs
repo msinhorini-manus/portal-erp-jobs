@@ -5,7 +5,7 @@ export const capabilitiesFixture = {
   max_file_bytes: 52428800, max_rows: 10000, formats: ['json', 'csv', 'zip'],
 }
 
-export function previewFixture(count = 67) {
+export function previewFixture(count = 67, country = 'BR') {
   const actions = ['create', 'update', 'ignore', 'error', 'review']
   const entities = ['company', 'job', 'logo']
   const items = Array.from({ length: count }, (_, index) => ({
@@ -17,7 +17,7 @@ export function previewFixture(count = 67) {
     messages: index % 5 === 3 ? [{ code: 'missing_description', field: 'description', severity: 'error', message: 'Descrição ausente. A futura publicação exige revisão.' }] : index % 5 === 4 ? [{ code: 'external_key_missing', field: 'id_fonte', severity: 'warning', message: 'Chave externa ausente; revisar a proposta antes de qualquer etapa futura.' }] : [],
   }))
   return {
-    preview_id: 'synthetic-preview-reference', dry_run: true, status: 'preview_only', country_code: 'BR', execution_enabled: false,
+    preview_id: 'synthetic-preview-reference', dry_run: true, status: 'preview_only', country_code: country, execution_enabled: false,
     totals: {
       companies: items.filter(item => item.entity === 'company').length,
       jobs: items.filter(item => item.entity === 'job').length,

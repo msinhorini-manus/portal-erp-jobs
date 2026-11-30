@@ -1,7 +1,7 @@
 // Deterministic component harness: transforms the actual JSX with existing Vite,
 // isolates hooks for state/event checks, and uses React SSR for escaped markup.
 // No browser claim: layout/keyboard/real DOM QA belongs to the local browser gate.
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -10,7 +10,10 @@ import { transformWithEsbuild } from 'vite'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { File } from 'node:buffer'
 import { capabilitiesFixture, previewFixture } from './import-preview.fixtures.mjs'
-import { validateImportPreview } from '../src/lib/import-preview-client.js'
+import { createImportPreviewClient, validateImportPreview } from '../src/lib/import-preview-client.js'
+import { setRegionalRuntime } from '../src/lib/regional-runtime.js'
+
+beforeEach(() => setRegionalRuntime({ prefix: '/br', basename: '', admin: true, site: { code: 'BR' } }))
 
 const require = createRequire(import.meta.url)
 const source = await readFile(new URL('../src/pages/admin/AdminImportsContent.jsx', import.meta.url), 'utf8')
@@ -295,5 +298,52 @@ test('with the server flag off no recording control exists and plan/confirm are 
     assert.equal(button(tree, 'Ver o que será gravado'), undefined)
     assert.equal(button(tree, 'Confirmar importação').props.disabled, true)
     assert.deepEqual(calls, [])
+  } finally { app.close() }
+})
+
+for (const country of ['BR', 'MX']) {
+  test(`${country}: importer screen exposes upload, regional labels, JSON preview and fiscal-optional plan`, async () => {
+    setRegionalRuntime({ prefix: `/${country.toLowerCase()}`, basename: '', admin: true, site: { country_code: country } })
+    const calls = []
+    const capability = { ...capabilitiesFixture, country_code: country, execution_enabled: true }
+    const client = createImportPreviewClient({ getAdminToken: () => 'synthetic-ui-session', fetcher: async (url, options) => {
+      calls.push({ url, options })
+      const data = url.endsWith('/capabilities') ? capability : url.endsWith('/batches') ? { batches: [] } : url.endsWith('/preview') ? previewFixture(0, country) : { ...execPlan, country_code: country, rows: [execPlan.rows[0], { ...execPlan.rows[1], reason: 'company_identity_missing' }] }
+      return new Response(JSON.stringify(data), { status: 200 })
+    } })
+    const app = await authorizedMachine(client)
+    try {
+      let tree = app.render()
+      const html = renderToStaticMarkup(tree)
+      assert.match(html, country === 'MX' ? /México/ : /Brasil/)
+      assert.match(html, country === 'MX' ? /RFC é opcional/ : /CNPJ é opcional/)
+      if (country === 'MX') assert.doesNotMatch(html, /Brasil|CNPJ/)
+      assert.ok(find(tree, node => node.type === 'input' && node.props.type === 'file'))
+      find(tree, node => node.type === 'input' && node.props.value === 'json').props.onChange()
+      find(app.render(), node => node.type === 'textarea').props.onChange({ target: { value: '{"empresas":[]}' } })
+      await button(app.render(), 'Validar prévia').props.onClick()
+      tree = app.render()
+      assert.match(renderToStaticMarkup(tree), new RegExp(`preview_only · ${country} · dry_run`))
+      await button(tree, 'Ver o que será gravado').props.onClick()
+      tree = app.render()
+      assert.match(renderToStaticMarkup(tree), /opcional: sem identificador fiscal, informe o slug/)
+      assert.equal(button(tree, 'Confirmar importação').props.disabled, true)
+      assert.equal(calls.filter(call => call.url.includes('/confirm')).length, 0)
+    } finally { app.close() }
+  })
+}
+
+test('MX: a BR capability response shows a safe error and never reveals upload or execution', async () => {
+  setRegionalRuntime({ prefix: '/mx', basename: '', admin: true, site: { code: 'MX' } })
+  let calls = 0
+  const client = createImportPreviewClient({ getAdminToken: () => 'synthetic-ui-session', fetcher: async () => { calls++; return new Response(JSON.stringify({ ...capabilitiesFixture, execution_enabled: true })) } })
+  const app = await authorizedMachine(client)
+  try {
+    const tree = app.render()
+    assert.match(renderToStaticMarkup(tree), /resposta incompatível/)
+    assert.equal(find(tree, node => node.type === 'input' && node.props.type === 'file'), undefined)
+    assert.equal(button(tree, 'Ver o que será gravado'), undefined)
+    assert.equal(button(tree, 'Confirmar importação').props.disabled, true)
+    assert.equal(calls, 1)
   } finally { app.close() }
 })

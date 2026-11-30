@@ -1,5 +1,4 @@
-import { appFetch } from './regional-runtime.js'
-
+import { appFetch, getRegionalRuntime } from './regional-runtime.js'
 export const IMPORT_MAX_FILE_BYTES = 52428800
 export const IMPORT_MAX_ROWS = 10000
 export const IMPORT_FORMATS = ['json', 'csv', 'zip']
@@ -12,7 +11,7 @@ const errorMessages = {
   400: 'Formato de arquivo ou documento inválido. Revise o conteúdo e tente novamente.',
   401: 'Sua sessão administrativa expirou. Faça login novamente.',
   403: 'Sem permissão. A prévia exige um administrador de plataforma autorizado pela API.',
-  404: 'Importações indisponíveis nesta região. Apenas o Brasil está habilitado nesta etapa.',
+  404: 'Importações indisponíveis nesta região. Verifique a disponibilidade na API regional.',
   413: 'O arquivo ou seu conteúdo descomprimido excede os limites permitidos.',
   422: 'O documento apresenta inconsistências estruturais. Corrija o arquivo antes de validar.',
   429: 'Limite de prévias atingido. Aguarde antes de tentar novamente.',
@@ -39,7 +38,20 @@ export class ImportPreviewError extends Error {
 function invalidResponse() {
   return new ImportPreviewError('A API devolveu uma resposta incompatível com a etapa de prévia. Nenhuma execução está disponível.', 'invalid_response')
 }
-
+/** Routing context is an expectation, never an authorization source or response-driven switch. */
+export function getImportCountry() {
+  const site = getRegionalRuntime().site
+  const country = site?.country_code || site?.code
+  return typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null
+}
+function matchesCountry(country, expectedCountry) {
+  return typeof expectedCountry === 'string' && /^[A-Z]{2}$/.test(expectedCountry) && country === expectedCountry
+}
+export function importRegionLabels(country = getImportCountry()) {
+  const names = { BR: 'Brasil', MX: 'México', AR: 'Argentina', CL: 'Chile', CO: 'Colômbia', PE: 'Peru', UY: 'Uruguai', PY: 'Paraguai', BO: 'Bolívia', EC: 'Equador', VE: 'Venezuela', CR: 'Costa Rica', PA: 'Panamá', US: 'Estados Unidos', AU: 'Austrália' }
+  const identifiers = { BR: 'CNPJ', MX: 'RFC', AR: 'CUIT', CL: 'RUT', CO: 'NIT', PE: 'RUC', UY: 'RUT', PY: 'RUC', BO: 'NIT', EC: 'RUC', VE: 'RIF', CR: 'identificador fiscal', PA: 'RUC', US: 'EIN', AU: 'ABN' }
+  return { country, name: names[country] || country || 'não identificada', taxId: identifiers[country] || 'identificador fiscal' }
+}
 /** Plain text only; ignore unknown DTO fields and cap all presentation strings. */
 export function importDisplayText(value, maxLength = 300) {
   if (typeof value !== 'string') return ''
@@ -47,32 +59,31 @@ export function importDisplayText(value, maxLength = 300) {
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').slice(0, maxLength)
 }
 
-export function validateImportCapabilities(data) {
-  if (!data || data.country_code !== 'BR' || typeof data.preview_enabled !== 'boolean' || typeof data.execution_enabled !== 'boolean' ||
+export function validateImportCapabilities(data, expectedCountry = getImportCountry()) {
+  if (!data || !matchesCountry(data.country_code, expectedCountry) || typeof data.preview_enabled !== 'boolean' || typeof data.execution_enabled !== 'boolean' ||
       !['platform_admin', 'agent'].includes(data.actor) || typeof data.agent_preview_configured !== 'boolean' ||
       !Number.isSafeInteger(data.max_file_bytes) || data.max_file_bytes <= 0 || data.max_file_bytes > IMPORT_MAX_FILE_BYTES ||
       !Number.isSafeInteger(data.max_rows) || data.max_rows <= 0 || data.max_rows > IMPORT_MAX_ROWS ||
       !Array.isArray(data.formats) || !data.formats.length || data.formats.some(format => !IMPORT_FORMATS.includes(format))) throw invalidResponse()
   return {
-    country_code: 'BR', preview_enabled: data.preview_enabled, execution_enabled: data.execution_enabled,
+    country_code: expectedCountry, preview_enabled: data.preview_enabled, execution_enabled: data.execution_enabled,
     actor: data.actor, agent_preview_configured: data.agent_preview_configured,
     max_file_bytes: data.max_file_bytes, max_rows: data.max_rows, formats: [...new Set(data.formats)],
   }
 }
-
-export function canAdminPreview(capabilities) {
-  return capabilities?.actor === 'platform_admin' && capabilities?.country_code === 'BR' && capabilities?.preview_enabled === true
+export function canAdminPreview(capabilities, expectedCountry = getImportCountry()) {
+  return capabilities?.actor === 'platform_admin' && matchesCountry(capabilities?.country_code, expectedCountry) && capabilities?.preview_enabled === true
 }
 /** Stage 2: recording is only offered when the API itself reports the server flag on. */
-export function canAdminExecute(capabilities) {
-  return canAdminPreview(capabilities) && capabilities?.execution_enabled === true
+export function canAdminExecute(capabilities, expectedCountry = getImportCountry()) {
+  return canAdminPreview(capabilities, expectedCountry) && capabilities?.execution_enabled === true
 }
 export const IMPORT_PLAN_REASONS = Object.freeze({
   ready: 'Será criada como vaga pendente.',
-  company_not_found: 'Empresa não encontrada no Brasil por CNPJ; nenhuma empresa é criada.',
-  company_identity_conflict: 'CNPJ e slug apontam para empresas diferentes.',
-  company_not_approved: 'Empresa existe, mas não está aprovada no Brasil.',
-  company_identity_missing: 'Informe o CNPJ da empresa já cadastrada (o slug, se enviado, deve coincidir).',
+  company_not_found: 'Empresa não encontrada nesta região pelo identificador fiscal ou slug; nenhuma empresa é criada.',
+  company_identity_conflict: 'Identificador fiscal e slug apontam para empresas diferentes.',
+  company_not_approved: 'Empresa existe, mas não está aprovada nesta região.',
+  company_identity_missing: 'Identificador fiscal opcional: sem ele, informe o slug da empresa já cadastrada nesta região. Se ambos forem enviados, devem coincidir.',
   preview_error: 'A prévia apontou erro nesta vaga.',
   missing_source_key: 'Informe fonte e id_fonte (ou link Gupy) para evitar duplicatas.',
   already_imported: 'Já importada anteriormente (mesma fonte e id_fonte).',
@@ -80,24 +91,31 @@ export const IMPORT_PLAN_REASONS = Object.freeze({
   invalid_job: 'Campos da vaga não passaram na validação do Jobs.',
 })
 const PREVIEW_ID = /^jipreview_[a-f0-9]{32}$/
-function validatePlanRows(rows) {
+function validatePlanRows(rows, expectedCountry = getImportCountry()) {
+  const region = importRegionLabels(expectedCountry)
+  const reasons = { ...IMPORT_PLAN_REASONS,
+    company_not_found: `Empresa não encontrada na região ${region.name} por ${region.taxId} ou slug; nenhuma empresa é criada.`,
+    company_identity_conflict: `${region.taxId} e slug apontam para empresas diferentes.`,
+    company_not_approved: `Empresa existe, mas não está aprovada na região ${region.name}.`,
+    company_identity_missing: `${region.taxId} opcional: sem identificador fiscal, informe o slug da empresa já cadastrada na região ${region.name}. Se ambos forem enviados, devem coincidir.`,
+  }
   if (!Array.isArray(rows) || rows.length > IMPORT_MAX_ROWS) throw invalidResponse()
   return rows.map(row => {
     if (!row || !Number.isSafeInteger(row.line) || row.line < 0 || !['create', 'skip'].includes(row.outcome) ||
         !Object.hasOwn(IMPORT_PLAN_REASONS, row.reason) || (row.outcome === 'create') !== (row.reason === 'ready')) throw invalidResponse()
     // Message text comes from the fixed client dictionary, never from the server.
-    const out = { line: row.line, label: importDisplayText(row.label, 300), outcome: row.outcome, reason: row.reason, message: IMPORT_PLAN_REASONS[row.reason] }
+    const out = { line: row.line, label: importDisplayText(row.label, 300), outcome: row.outcome, reason: row.reason, message: reasons[row.reason] }
     if (row.job_id !== undefined) { if (!Number.isSafeInteger(row.job_id) || row.job_id <= 0) throw invalidResponse(); out.job_id = row.job_id }
     return out
   })
 }
-export function validateImportPlan(data) {
-  if (!data || data.country_code !== 'BR' || typeof data.preview_id !== 'string' || !PREVIEW_ID.test(data.preview_id) ||
+export function validateImportPlan(data, expectedCountry = getImportCountry()) {
+  if (!data || !matchesCountry(data.country_code, expectedCountry) || typeof data.preview_id !== 'string' || !PREVIEW_ID.test(data.preview_id) ||
       !Number.isSafeInteger(data.importable) || data.importable < 0 || !Number.isSafeInteger(data.skipped) || data.skipped < 0 ||
       !Number.isSafeInteger(data.max_jobs) || data.max_jobs <= 0) throw invalidResponse()
-  const rows = validatePlanRows(data.rows)
+  const rows = validatePlanRows(data.rows, expectedCountry)
   if (rows.filter(row => row.outcome === 'create').length !== data.importable || rows.length !== data.importable + data.skipped) throw invalidResponse()
-  return { preview_id: data.preview_id, country_code: 'BR', importable: data.importable, skipped: data.skipped, max_jobs: data.max_jobs, rows }
+  return { preview_id: data.preview_id, country_code: expectedCountry, importable: data.importable, skipped: data.skipped, max_jobs: data.max_jobs, rows }
 }
 const BATCH_STATUS = ['applied', 'reverted']
 function validateBatchCore(data) {
@@ -108,9 +126,9 @@ function validateBatchCore(data) {
   return { batch_id: data.batch_id, preview_id: data.preview_id, status: data.status, created: data.created, skipped: data.skipped,
     created_at: importDisplayText(data.created_at || '', 40), reverted_at: importDisplayText(data.reverted_at || '', 40) }
 }
-export function validateImportBatchResult(data) {
+export function validateImportBatchResult(data, expectedCountry = getImportCountry()) {
   const batch = validateBatchCore(data)
-  const rows = validatePlanRows(data.rows)
+  const rows = validatePlanRows(data.rows, expectedCountry)
   if (rows.filter(row => row.outcome === 'create').length !== batch.created) throw invalidResponse()
   return { ...batch, rows }
 }
@@ -125,9 +143,9 @@ export function validateImportRevert(data) {
   return { ...batch, archived: data.archived, kept_published: data.kept_published }
 }
 
-export function validateImportPreview(data) {
+export function validateImportPreview(data, expectedCountry = getImportCountry()) {
   if (!data || typeof data.preview_id !== 'string' || !data.preview_id || data.dry_run !== true || data.status !== 'preview_only' ||
-      data.country_code !== 'BR' || data.execution_enabled !== false || !data.totals ||
+      !matchesCountry(data.country_code, expectedCountry) || data.execution_enabled !== false || !data.totals ||
       !Array.isArray(data.limitations) || data.limitations.length > 100 || data.limitations.some(value => typeof value !== 'string') ||
       !Array.isArray(data.items) || data.items.length > IMPORT_MAX_ROWS ||
       totalKeys.some(key => !Number.isSafeInteger(data.totals[key]) || data.totals[key] < 0 ||
@@ -155,7 +173,7 @@ export function validateImportPreview(data) {
   }
   if (totalKeys.some(key => data.totals[key] !== totals[key])) throw invalidResponse()
   return {
-    preview_id: importDisplayText(data.preview_id, 160), dry_run: true, status: 'preview_only', country_code: 'BR', execution_enabled: false,
+    preview_id: importDisplayText(data.preview_id, 160), dry_run: true, status: 'preview_only', country_code: expectedCountry, execution_enabled: false,
     totals,
     limitations: data.limitations.map(value => importDisplayText(value, 800)), items,
   }
@@ -191,6 +209,8 @@ function abortIfNeeded(signal) {
 export function createImportPreviewClient({ fetcher = appFetch, getAdminToken = () => globalThis.localStorage?.getItem('authToken') } = {}) {
   async function request(path, { signal, body, json = false, method, validate, messages = errorMessages } = {}) {
     abortIfNeeded(signal)
+    const expectedCountry = getImportCountry()
+    if (!expectedCountry) throw invalidResponse()
     let token
     try { token = getAdminToken() } catch { /* Unavailable browser storage is an unauthenticated session. */ }
     if (!token) throw new ImportPreviewError(errorMessages[401], 'session_required', 401)
@@ -216,8 +236,10 @@ export function createImportPreviewClient({ fetcher = appFetch, getAdminToken = 
       throw invalidResponse()
     }
     abortIfNeeded(signal)
-    if (validate) return validate(data)
-    return path === 'capabilities' ? validateImportCapabilities(data) : validateImportPreview(data)
+    // Never apply an old regional response after the runtime changed during transport/decoding.
+    if (getImportCountry() !== expectedCountry) throw invalidResponse()
+    if (validate) return validate(data, expectedCountry)
+    return path === 'capabilities' ? validateImportCapabilities(data, expectedCountry) : validateImportPreview(data, expectedCountry)
   }
   function documentBody({ file, jsonText, capabilities, previewId }) {
     if (file && jsonText !== undefined) throw new ImportPreviewError('Escolha apenas um arquivo ou o JSON colado.', 'ambiguous_input')

@@ -78,10 +78,13 @@ export function Navbar({ currentSite, sites }: NavbarProps) {
           </button>
         </div>
 
+        <div className="pb-3 xl:hidden">
+          <SiteSelector currentSite={currentSite} sites={sites} compact />
+        </div>
+
         {mobileMenuOpen && (
           <nav className="border-t border-white/10 py-5 xl:hidden" aria-label={t('nav.mobile')}>
             <div className="grid gap-2 sm:grid-cols-2">
-              <div className="sm:col-span-2"><SiteSelector currentSite={currentSite} sites={sites} compact /></div>
               {navLinks.map((link) => (
                 <Link
                   key={link.href}

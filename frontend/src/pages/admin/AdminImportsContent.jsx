@@ -3,7 +3,7 @@ import { Upload, FileSearch, Download, ShieldCheck, AlertTriangle, Loader2, Data
 import {
   buildImportReportCsv, canAdminExecute, canAdminPreview, createImportPreviewClient, createImportRequestGate,
   EXTERNAL_ID_LIMITATION, filterImportItems, IMPORT_ACTION_LABELS, IMPORT_ENTITY_LABELS,
-  importDisplayText, paginateImportItems, validateImportFile,
+  getImportCountry, importDisplayText, importRegionLabels, paginateImportItems, validateImportFile,
 } from '@/lib/import-preview-client.js'
 
 const defaultClient = createImportPreviewClient()
@@ -36,6 +36,7 @@ export default function AdminImportsContent({ client = defaultClient }) {
   const resultFocusTicket = useRef(null)
   const allowed = canAdminPreview(capabilities)
   const executionAllowed = canAdminExecute(capabilities)
+  const region = importRegionLabels(getImportCountry())
   const [plan, setPlan] = useState(null)
   const [execBusy, setExecBusy] = useState(false)
   const [execError, setExecError] = useState(null)
@@ -217,12 +218,12 @@ export default function AdminImportsContent({ client = defaultClient }) {
   return (
     <section className="min-w-0 space-y-6" aria-labelledby="imports-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0"><h1 id="imports-title" className="text-2xl font-bold text-gray-900 sm:text-3xl">Importações</h1> <p className="mt-2 text-sm text-gray-600">{executionAllowed ? 'Etapa 2 · Prévia e gravação de vagas pendentes em empresas já cadastradas · Brasil' : 'Etapa 1 · Validação e comparação de empresas, vagas e logos · Brasil'}</p></div>
+        <div className="min-w-0"><h1 id="imports-title" className="text-2xl font-bold text-gray-900 sm:text-3xl">Importações</h1> <p className="mt-2 text-sm text-gray-600">{executionAllowed ? `Etapa 2 · Prévia e gravação de vagas pendentes em empresas já cadastradas · ${region.name}` : `Etapa 1 · Validação e comparação de empresas, vagas e logos · ${region.name}`}</p></div>
         <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">{executionAllowed ? 'Gravação habilitada · vagas pendentes' : 'Somente prévia'}</span>
       </div>
       {executionAllowed ? <div role="note" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="flex items-start gap-2 font-semibold"><AlertTriangle size={20} className="shrink-0" aria-hidden="true" />A prévia não grava nada. A gravação só acontece depois de “Ver o que será gravado” e da sua confirmação explícita.</p>
-        <p>Somente vagas são criadas, sempre como <strong>Pendentes</strong> e sem área ou tecnologias. Nada é publicado até a aprovação em Admin → Vagas, que aplica o limite de vagas da empresa. Empresas não são criadas nem alteradas; vagas sem CNPJ da empresa ou sem fonte + id_fonte (ou link Gupy) são puladas. Não há convites nem e-mails.</p>
+        <p>Somente vagas são criadas, sempre como <strong>Pendentes</strong> e sem área ou tecnologias. Nada é publicado até a aprovação em Admin → Vagas, que aplica o limite de vagas da empresa. Empresas não são criadas nem alteradas. {region.taxId} é opcional: sem identificador fiscal, informe o slug da empresa já cadastrada na região {region.name}; se ambos forem enviados, devem coincidir. Vagas sem empresa identificável e aprovada nesta região ou sem fonte + id_fonte (ou link Gupy) são puladas. Não há convites nem e-mails.</p>
       </div> : <div role="note" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="flex items-start gap-2 font-semibold"><AlertTriangle size={20} className="shrink-0" aria-hidden="true" />Nenhuma gravação será realizada nesta etapa.</p>
         <p>Criações e atualizações são apenas propostas. Não serão publicadas empresas ou vagas, aplicados limites ou membros, emitidos convites nem enviados e-mails. Esta prévia é temporária, sem fila ou histórico persistido.</p>
@@ -234,7 +235,7 @@ export default function AdminImportsContent({ client = defaultClient }) {
 
       {accessLoading && <p role="status" className="flex items-center gap-2 text-gray-700"><Loader2 size={20} className="animate-spin" aria-hidden="true" />Verificando permissão na API regional...</p>}
       {!accessLoading && !allowed && <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-        <p role="alert">{accessError?.message || (capabilities?.actor === 'agent' ? 'A sessão de agente não autoriza acesso a esta tela Admin. Use uma sessão de administrador de plataforma.' : 'Prévia indisponível. Somente administradores de plataforma autorizados pela API podem analisar arquivos no Brasil.')}</p>
+        <p role="alert">{accessError?.message || (capabilities?.actor === 'agent' ? 'A sessão de agente não autoriza acesso a esta tela Admin. Use uma sessão de administrador de plataforma.' : `Prévia indisponível. Somente administradores de plataforma autorizados pela API podem analisar arquivos na região ${region.name}.`)}</p>
         <button type="button" className={buttonClass} onClick={() => setCapabilityVersion(value => value + 1)}>Verificar acesso novamente</button>
       </div>}
 
@@ -269,7 +270,7 @@ export default function AdminImportsContent({ client = defaultClient }) {
       {notice && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
 
       {preview && <div className="min-w-0 space-y-6">
-        <div><h2 ref={resultHeading} tabIndex={-1} className="text-xl font-bold text-gray-900 outline-offset-4">Resultado da prévia — nenhuma gravação</h2><p className="mt-1 break-all text-xs text-gray-600">Referência temporária: {preview.preview_id} · preview_only · BR · dry_run=true{executionAllowed ? ' · gravação disponível abaixo, após o plano' : ' · execution_enabled=false'}</p></div>
+        <div><h2 ref={resultHeading} tabIndex={-1} className="text-xl font-bold text-gray-900 outline-offset-4">Resultado da prévia — nenhuma gravação</h2><p className="mt-1 break-all text-xs text-gray-600">Referência temporária: {preview.preview_id} · preview_only · {preview.country_code} · dry_run=true{executionAllowed ? ' · gravação disponível abaixo, após o plano' : ' · execution_enabled=false'}</p></div>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Object.entries(totalsLabels).map(([key, label]) => <div key={key} className="rounded-xl border bg-white p-3 sm:p-4"><dt className="text-xs font-medium text-gray-600">{label}</dt><dd className="mt-1 text-2xl font-bold text-gray-900">{preview.totals[key].toLocaleString('pt-BR')}</dd></div>)}</dl>
         <p className="text-sm text-gray-700">{preview.items.filter(item => item.action === 'review').length.toLocaleString('pt-BR')} itens com revisão pendente. Revisão não significa criação ou aprovação.</p>
         <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><h3 className="font-semibold">Limitações desta análise</h3><p>{EXTERNAL_ID_LIMITATION}</p><ul className="list-disc space-y-1 pl-5">{preview.limitations.map((limitation, index) => <li key={index} className="break-words">{limitation}</li>)}</ul><p>{executionAllowed ? 'Corrija os bloqueios e valide novamente. Para gravar, use “Ver o que será gravado” abaixo; vagas com erro ou revisão são puladas.' : 'Corrija os bloqueios e valide novamente. A referência não é um lote salvo e não pode ser usada para executar uma importação.'}</p></div>
